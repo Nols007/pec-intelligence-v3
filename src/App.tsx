@@ -22,6 +22,11 @@ import SiteDrillDown from "@/pages/portfolio/SiteDrillDown";
 import PortfolioMeters from "@/pages/portfolio/Meters";
 import ConsumptionAnalytics from "@/pages/portfolio/Consumption";
 import BillingReports from "@/pages/portfolio/BillingReports";
+import PresentationMode from "@/pages/portfolio/PresentationMode";
+import Watchdog from "@/pages/intelligence/Watchdog";
+import ConnectorManager from "@/pages/intelligence/ConnectorManager";
+import MeterStatus from "@/pages/intelligence/MeterStatus";
+import UsersRoles from "@/pages/intelligence/UsersRoles";
 
 const queryClient = new QueryClient();
 
@@ -59,16 +64,17 @@ const App = () => (
             <Route path="reports" element={<BillingReports />} />
             <Route path="settings" element={<Placeholder title="Settings" />} />
           </Route>
+          <Route path="/portfolio/present" element={<PresentationMode />} />
 
           {/* Intelligence (desktop) */}
           <Route path="/intelligence" element={<IntelligenceShell />}>
-            <Route index element={<Placeholder title="National Feed" />} />
+            <Route index element={<Watchdog />} />
             <Route path="map" element={<Placeholder title="Regional Map" />} />
             <Route path="clients" element={<Placeholder title="Client Overview" />} />
             <Route path="anomalies" element={<Placeholder title="Site Anomalies" />} />
-            <Route path="meters" element={<Placeholder title="Meter Status" />} />
-            <Route path="connectors" element={<Placeholder title="Connector Health" />} />
-            <Route path="users" element={<Placeholder title="Users & Roles" />} />
+            <Route path="meters" element={<MeterStatus />} />
+            <Route path="connectors" element={<ConnectorManager />} />
+            <Route path="users" element={<UsersRoles />} />
             <Route path="config" element={<Placeholder title="System Config" />} />
             <Route path="audit" element={<Placeholder title="Audit Log" />} />
           </Route>
