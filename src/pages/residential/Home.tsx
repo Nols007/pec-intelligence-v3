@@ -16,7 +16,7 @@ const ResidentialHome = () => {
     <div className="space-y-5">
       {/* Personalised header */}
       <div>
-        <h1 className="text-heading">{getGreeting()}, Thabo ☀️</h1>
+        <h1 className="text-heading">{getGreeting()}, Nols ☀️</h1>
         <p className="text-small text-text-token-secondary mt-0.5">Unit 23 · Greenfields</p>
       </div>
 
