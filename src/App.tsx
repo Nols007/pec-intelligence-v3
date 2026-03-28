@@ -49,13 +49,14 @@ const App = () => (
 
           {/* Portfolio (desktop) */}
           <Route path="/portfolio" element={<PortfolioShell />}>
-            <Route index element={<Placeholder title="Portfolio Dashboard" />} />
+            <Route index element={<PortfolioDashboard />} />
             <Route path="map" element={<Placeholder title="Map View" />} />
             <Route path="sites" element={<Placeholder title="Site List" />} />
-            <Route path="meters" element={<Placeholder title="All Meters" />} />
-            <Route path="consumption" element={<Placeholder title="Consumption" />} />
-            <Route path="billing" element={<Placeholder title="Billing" />} />
-            <Route path="reports" element={<Placeholder title="Reports" />} />
+            <Route path="sites/:siteName" element={<SiteDrillDown />} />
+            <Route path="meters" element={<PortfolioMeters />} />
+            <Route path="consumption" element={<ConsumptionAnalytics />} />
+            <Route path="billing" element={<BillingReports />} />
+            <Route path="reports" element={<BillingReports />} />
             <Route path="settings" element={<Placeholder title="Settings" />} />
           </Route>
 
