@@ -46,9 +46,9 @@ const SiteDrillDown = () => {
 
   const unitColumns: DataTableColumn<UnitRow>[] = [
     { key: "unit", header: "UNIT", sortable: true },
-    { key: "meterId", header: "METER ID", sortable: true },
+    { key: "meterId", header: "METER ID", sortable: true, align: "center" },
     {
-      key: "stsVersion", header: "STS", render: (row) => (
+      key: "stsVersion", header: "STS", align: "center", render: (row) => (
         <Badge className={row.stsVersion === "STS-1"
           ? "bg-status-warning/15 text-status-warning border-status-warning/30 text-[0.6rem]"
           : row.stsVersion === "STS-2"
@@ -58,12 +58,12 @@ const SiteDrillDown = () => {
       ),
     },
     {
-      key: "lastRead", header: "LAST READ", render: (row) => (
+      key: "lastRead", header: "LAST READ", align: "center", render: (row) => (
         <span className={readColor(row.lastRead)}>{row.lastRead}</span>
       ),
     },
     {
-      key: "health", header: "HEALTH", render: (row) => (
+      key: "health", header: "HEALTH", align: "center", render: (row) => (
         <Badge className={`${healthBadge(row.health)} text-[0.6rem]`}>{row.health}</Badge>
       ),
     },

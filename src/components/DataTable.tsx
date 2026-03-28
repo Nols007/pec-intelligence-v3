@@ -10,6 +10,7 @@ export interface DataTableColumn<T> {
   header: string;
   render?: (row: T) => React.ReactNode;
   sortable?: boolean;
+  align?: "left" | "center" | "right";
 }
 
 interface RowAction<T> {
@@ -73,27 +74,40 @@ function DataTable<T extends Record<string, any>>({
       <Table>
         <TableHeader className="sticky top-0 bg-surface-raised z-10">
           <TableRow className="border-surface-border hover:bg-transparent">
-            {columns.map((col) => (
-              <TableHead key={col.key} className="text-micro text-text-token-secondary px-4 text-left">
-                {col.sortable ? (
-                  <button className="flex items-center gap-1 hover:text-text-token-primary transition-colors" onClick={() => handleSort(col.key)}>
-                    {col.header}
-                    <ArrowUpDown className="w-3 h-3" />
-                  </button>
-                ) : col.header}
-              </TableHead>
-            ))}
+            {columns.map((col) => {
+              const alignClass = col.align === "center" ? "text-center" : col.align === "right" ? "text-right" : "text-left";
+              return (
+                <TableHead key={col.key} className={cn("text-micro text-text-token-secondary px-4", alignClass)}>
+                  {col.sortable ? (
+                    <button
+                      className={cn(
+                        "inline-flex items-center gap-1 hover:text-text-token-primary transition-colors",
+                        col.align === "center" && "mx-auto",
+                        col.align === "right" && "ml-auto",
+                      )}
+                      onClick={() => handleSort(col.key)}
+                    >
+                      {col.header}
+                      <ArrowUpDown className="w-3 h-3" />
+                    </button>
+                  ) : col.header}
+                </TableHead>
+              );
+            })}
             {hasActions && <TableHead className="w-10" />}
           </TableRow>
         </TableHeader>
         <TableBody>
           {sorted.map((row, i) => (
             <TableRow key={i} className="border-surface-border hover:bg-surface-overlay/50 transition-colors">
-              {columns.map((col) => (
-                <TableCell key={col.key} className="text-body px-4 text-left">
-                  {col.render ? col.render(row) : row[col.key]}
-                </TableCell>
-              ))}
+              {columns.map((col) => {
+                const alignClass = col.align === "center" ? "text-center" : col.align === "right" ? "text-right" : "text-left";
+                return (
+                  <TableCell key={col.key} className={cn("text-body px-4", alignClass)}>
+                    {col.render ? col.render(row) : row[col.key]}
+                  </TableCell>
+                );
+              })}
               {hasActions && (
                 <TableCell>
                   <DropdownMenu>
