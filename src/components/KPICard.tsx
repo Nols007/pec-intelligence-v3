@@ -10,9 +10,9 @@ const kpiCardVariants = cva(
     variants: {
       variant: {
         default: "",
-        success: "border-l-[3px] border-l-status-success",
-        warning: "border-l-[3px] border-l-status-warning",
-        critical: "border-l-[3px] border-l-status-critical bg-status-critical/5",
+        success: "bg-status-success/5",
+        warning: "bg-status-warning/5",
+        critical: "bg-status-critical/5",
       },
     },
     defaultVariants: { variant: "default" },
