@@ -23,7 +23,7 @@ import SiteDrillDown from "@/pages/portfolio/SiteDrillDown";
 import PortfolioMeters from "@/pages/portfolio/Meters";
 import ConsumptionAnalytics from "@/pages/portfolio/Consumption";
 import BillingReports from "@/pages/portfolio/BillingReports";
-import PresentationMode from "@/pages/portfolio/PresentationMode";
+import ExecutiveView from "@/pages/intelligence/ExecutiveView";
 import Watchdog from "@/pages/intelligence/Watchdog";
 import ConnectorManager from "@/pages/intelligence/ConnectorManager";
 import MeterStatus from "@/pages/intelligence/MeterStatus";
@@ -68,7 +68,6 @@ const App = () => (
             <Route path="reports" element={<BillingReports />} />
             <Route path="settings" element={<Placeholder title="Settings" />} />
           </Route>
-          <Route path="/portfolio/present" element={<PresentationMode />} />
 
           {/* Intelligence (desktop) */}
           <Route path="/intelligence" element={<IntelligenceShell />}>
@@ -76,6 +75,7 @@ const App = () => (
             <Route path="map" element={<Placeholder title="Regional Map" />} />
             <Route path="clients" element={<Placeholder title="Client Overview" />} />
             <Route path="anomalies" element={<Placeholder title="Site Anomalies" />} />
+            <Route path="executive" element={<ExecutiveView />} />
             <Route path="meters" element={<MeterStatus />} />
             <Route path="connectors" element={<ConnectorManager />} />
             <Route path="users" element={<UsersRoles />} />
