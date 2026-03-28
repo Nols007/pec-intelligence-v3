@@ -10,9 +10,9 @@ const alertVariants = cva(
     variants: {
       severity: {
         critical: "border-l-[3px] border-l-status-critical bg-status-critical/10",
-        warning: "border-l-[3px] border-l-status-warning bg-status-warning/8",
-        opportunity: "border-l-[3px] border-l-status-success bg-status-success/8",
-        info: "border-l-[3px] border-l-status-info bg-status-info/8",
+        warning: "border-l-[3px] border-l-status-warning bg-status-warning/15",
+        opportunity: "border-l-[3px] border-l-status-success bg-status-success/15",
+        info: "border-l-[3px] border-l-status-info bg-status-info/15",
       },
     },
     defaultVariants: { severity: "info" },
