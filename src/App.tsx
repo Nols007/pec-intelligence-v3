@@ -17,6 +17,11 @@ import ResidentialUsage from "@/pages/residential/Usage";
 import ResidentialMeters from "@/pages/residential/Meters";
 import ResidentialBills from "@/pages/residential/Bills";
 import ResidentialSupport from "@/pages/residential/Support";
+import PortfolioDashboard from "@/pages/portfolio/Dashboard";
+import SiteDrillDown from "@/pages/portfolio/SiteDrillDown";
+import PortfolioMeters from "@/pages/portfolio/Meters";
+import ConsumptionAnalytics from "@/pages/portfolio/Consumption";
+import BillingReports from "@/pages/portfolio/BillingReports";
 
 const queryClient = new QueryClient();
 
@@ -44,13 +49,14 @@ const App = () => (
 
           {/* Portfolio (desktop) */}
           <Route path="/portfolio" element={<PortfolioShell />}>
-            <Route index element={<Placeholder title="Portfolio Dashboard" />} />
+            <Route index element={<PortfolioDashboard />} />
             <Route path="map" element={<Placeholder title="Map View" />} />
             <Route path="sites" element={<Placeholder title="Site List" />} />
-            <Route path="meters" element={<Placeholder title="All Meters" />} />
-            <Route path="consumption" element={<Placeholder title="Consumption" />} />
-            <Route path="billing" element={<Placeholder title="Billing" />} />
-            <Route path="reports" element={<Placeholder title="Reports" />} />
+            <Route path="sites/:siteName" element={<SiteDrillDown />} />
+            <Route path="meters" element={<PortfolioMeters />} />
+            <Route path="consumption" element={<ConsumptionAnalytics />} />
+            <Route path="billing" element={<BillingReports />} />
+            <Route path="reports" element={<BillingReports />} />
             <Route path="settings" element={<Placeholder title="Settings" />} />
           </Route>
 
