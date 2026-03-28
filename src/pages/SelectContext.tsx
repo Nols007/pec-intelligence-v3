@@ -9,7 +9,7 @@ const contexts = [
     label: "Residential",
     subtitle: "Manage your home utilities",
     icon: Home,
-    path: "/residential",
+    path: "/splash/residential",
   },
   {
     key: "portfolio",

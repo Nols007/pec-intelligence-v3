@@ -44,6 +44,9 @@ const App = () => (
           <Route path="/select-context" element={<SelectContext />} />
           <Route path="/style-guide" element={<StyleGuide />} />
 
+          {/* Splash */}
+          <Route path="/splash/residential" element={<SplashScreen />} />
+
           {/* Residential (mobile) */}
           <Route path="/residential" element={<ResidentialShell />}>
             <Route index element={<ResidentialHome />} />
