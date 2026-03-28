@@ -102,7 +102,7 @@ const IntelligenceShell = () => {
 
       <div className="flex-1 flex flex-col min-h-screen">
         <header className="flex items-center justify-between px-page py-3 border-b border-surface-border">
-          <p className="text-small text-text-token-disabled">Intelligence / National Feed</p>
+          <BreadcrumbNav />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">
