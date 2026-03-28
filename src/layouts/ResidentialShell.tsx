@@ -2,6 +2,12 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Home, BarChart3, Zap, CreditCard, MessageCircle, LogOut, Sun, Moon } from "lucide-react";
 import { useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  residentialUnitIds,
+  setActiveResidentialUnitId,
+  useActiveResidentialUnitId,
+  useSelectedUnit,
+} from "@/lib/residential/selectedUnit";
 
 const tabs = [
   { label: "Home", icon: Home, path: "/residential" },
@@ -15,6 +21,8 @@ const ResidentialShell = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [dark, setDark] = useState(true);
+  const selectedUnit = useSelectedUnit();
+  const activeResidentialUnitId = useActiveResidentialUnitId();
 
   const isActive = (path: string) =>
     path === "/residential" ? location.pathname === path : location.pathname.startsWith(path);
@@ -24,12 +32,12 @@ const ResidentialShell = () => {
       {/* Header */}
       <header className="flex items-center justify-between px-mobile py-3 border-b border-surface-border">
         <div>
-          <p className="text-subhead text-text-token-primary">Unit 23 · Greenfields</p>
+          <p className="text-subhead text-text-token-primary">{selectedUnit.displayName}</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">
-              JD
+              {selectedUnit.residentInitials}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="bg-surface-overlay border-surface-border">
@@ -44,8 +52,36 @@ const ResidentialShell = () => {
         </DropdownMenu>
       </header>
 
+      <div className="px-mobile pt-3">
+        <div className="rounded-xl border border-dashed border-surface-border bg-surface-raised/60 p-2">
+          <p className="text-[0.625rem] font-medium uppercase tracking-wide text-text-token-disabled">
+            Dev Unit Switcher
+          </p>
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            {residentialUnitIds.map((unitId) => {
+              const active = unitId === activeResidentialUnitId;
+
+              return (
+                <button
+                  key={unitId}
+                  type="button"
+                  onClick={() => setActiveResidentialUnitId(unitId)}
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                    active
+                      ? "border-accent-brand bg-accent-brand text-white"
+                      : "border-surface-border bg-surface-base text-text-token-secondary hover:text-text-token-primary"
+                  }`}
+                >
+                  {unitId}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* Content */}
-      <main className="flex-1 overflow-y-auto p-mobile pb-20">
+      <main className="flex-1 overflow-y-auto p-mobile pt-4 pb-20">
         <Outlet />
       </main>
 

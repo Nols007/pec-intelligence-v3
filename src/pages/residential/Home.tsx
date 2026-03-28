@@ -3,6 +3,7 @@ import AlertItem from "@/components/AlertItem";
 import InsightCard from "@/components/InsightCard";
 import { Button } from "@/components/ui/button";
 import { Zap, CreditCard } from "lucide-react";
+import { useSelectedUnit } from "@/lib/residential/selectedUnit";
 
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -12,32 +13,34 @@ const getGreeting = () => {
 };
 
 const ResidentialHome = () => {
+  const selectedUnit = useSelectedUnit();
+
   return (
     <div className="space-y-5">
       {/* Personalised header */}
       <div>
-        <h1 className="text-heading">{getGreeting()}, Nols ☀️</h1>
-        <p className="text-small text-text-token-secondary mt-0.5">Unit 23 · Greenfields</p>
+        <h1 className="text-heading">{getGreeting()}, {selectedUnit.residentName} ☀️</h1>
+        <p className="text-small text-text-token-secondary mt-0.5">{selectedUnit.displayName}</p>
       </div>
 
       {/* KPI Cards */}
       <KPICard
         label="Current Balance"
-        value="R 312.40"
-        subtitle="≈ 14 days at current usage rate"
+        value={selectedUnit.home.currentBalance}
+        subtitle={selectedUnit.home.balanceSubtitle}
         trendDirection="down"
-        trendValue="R 45"
+        trendValue={selectedUnit.home.balanceTrendValue}
         trendPeriod="last top-up"
         variant="critical"
       />
 
       <KPICard
         label="This Month So Far"
-        value="342"
+        value={selectedUnit.home.monthToDateKwh}
         unit="kWh"
-        subtitle="R 680 spend this cycle"
+        subtitle={selectedUnit.home.monthToDateSpend}
         trendDirection="up"
-        trendValue="12%"
+        trendValue={selectedUnit.home.usageTrendValue}
         trendPeriod="last month"
         icon={Zap}
       />
@@ -45,18 +48,15 @@ const ResidentialHome = () => {
       {/* Critical alert */}
       <AlertItem
         severity="critical"
-        title="Prepaid balance low"
-        detail="At current usage, your electricity will run out in ~3 days. Top up to avoid disconnection."
-        meta="Balance checked 2 hours ago"
+        title={selectedUnit.home.alertTitle}
+        detail={selectedUnit.home.alertDetail}
+        meta={selectedUnit.home.alertMeta}
         primaryAction={{ label: "Buy Prepaid" }}
       />
 
       {/* Intelligence summary */}
       <InsightCard
-        narratives={[
-          "Your electricity consumption spiked 38% this week, correlating with a faulty geyser timer identified on meter MEL-0042. Estimated monthly cost impact: R 420. Scheduling an inspection could save R 5,040 annually.",
-          "Your average daily consumption has dropped to 11.4 kWh — below the Greenfields complex average of 14.2 kWh. You're on track for a lower bill this cycle.",
-        ]}
+        narratives={selectedUnit.home.insights}
         suggestedActions={[{ label: "Schedule Inspection" }]}
       />
 

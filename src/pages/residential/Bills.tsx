@@ -5,26 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, Download, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-
-const lineItems = [
-  { label: "Electricity", amount: "R 680.00", detail: "342 kWh" },
-  { label: "Water", amount: "R 180.00", detail: "9 kL" },
-  { label: "Levies", amount: "R 850.00" },
-  { label: "VAT (15%)", amount: "R 110.00" },
-];
-
-const billingHistory = [
-  { month: "March 2026", amount: "R 1,820", status: "Due" },
-  { month: "February 2026", amount: "R 1,610", status: "Paid" },
-  { month: "January 2026", amount: "R 1,540", status: "Paid" },
-  { month: "December 2025", amount: "R 1,480", status: "Paid" },
-  { month: "November 2025", amount: "R 1,390", status: "Paid" },
-  { month: "October 2025", amount: "R 1,520", status: "Paid" },
-];
+import { useSelectedUnit } from "@/lib/residential/selectedUnit";
 
 const ResidentialBills = () => {
   const navigate = useNavigate();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const selectedUnit = useSelectedUnit();
 
   return (
     <div className="space-y-5">
@@ -35,14 +21,16 @@ const ResidentialBills = () => {
         <div className="p-card-pad border-b border-surface-border">
           <p className="text-micro text-text-token-disabled">CURRENT PERIOD</p>
           <div className="flex items-baseline justify-between mt-2">
-            <h2 className="text-display tabular-nums">R 1,820<span className="text-heading text-text-token-secondary">.00</span></h2>
+            <h2 className="text-display tabular-nums">{selectedUnit.bills.currentAmount}</h2>
           </div>
-          <p className="text-small text-text-token-secondary mt-1">March 2026 · Due: 15 Apr 2026</p>
+          <p className="text-small text-text-token-secondary mt-1">
+            {selectedUnit.bills.currentPeriodLabel} · {selectedUnit.bills.dueLabel}
+          </p>
         </div>
 
         {/* Line items */}
         <div className="p-card-pad space-y-2">
-          {lineItems.map((item) => (
+          {selectedUnit.bills.lineItems.map((item) => (
             <div key={item.label} className="flex items-center justify-between">
               <div>
                 <p className="text-body text-text-token-primary">{item.label}</p>
@@ -54,7 +42,7 @@ const ResidentialBills = () => {
 
           <div className="border-t border-surface-border pt-2 mt-2 flex justify-between">
             <p className="text-subhead text-text-token-primary">Total</p>
-            <p className="text-subhead tabular-nums text-text-token-primary">R 1,820.00</p>
+            <p className="text-subhead tabular-nums text-text-token-primary">{selectedUnit.bills.currentAmount}</p>
           </div>
         </div>
 
@@ -84,7 +72,7 @@ const ResidentialBills = () => {
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="space-y-2 mt-2">
-            {billingHistory.map((bill) => (
+            {selectedUnit.bills.history.map((bill) => (
               <div key={bill.month} className="flex items-center justify-between py-2 border-b border-surface-border last:border-0">
                 <p className="text-body text-text-token-primary">{bill.month}</p>
                 <div className="flex items-center gap-3">

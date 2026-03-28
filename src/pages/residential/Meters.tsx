@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import AlertItem from "@/components/AlertItem";
 import { Zap, Droplets, Flame, CheckCircle, AlertTriangle } from "lucide-react";
+import { useSelectedUnit } from "@/lib/residential/selectedUnit";
 
 interface MeterCardProps {
   icon: React.ReactNode;
@@ -65,35 +65,31 @@ const MeterCard = ({ icon, label, meterId, stsVersion, lastRead, status, balance
 );
 
 const ResidentialMeters = () => {
+  const selectedUnit = useSelectedUnit();
+
+  const getMeterIcon = (utilityType: "electricity" | "water" | "gas") => {
+    if (utilityType === "electricity") return <Zap className="w-5 h-5 text-status-warning" />;
+    if (utilityType === "water") return <Droplets className="w-5 h-5 text-status-info" />;
+    return <Flame className="w-5 h-5 text-text-token-disabled" />;
+  };
+
   return (
     <div className="space-y-5">
       <h1 className="text-heading">My Meters</h1>
 
-      <MeterCard
-        icon={<Zap className="w-5 h-5 text-status-warning" />}
-        label="Electricity"
-        meterId="MEL-0042"
-        stsVersion="STS-2"
-        lastRead="2 hours ago"
-        status="active"
-        balance="R 312.40"
-      />
-
-      <MeterCard
-        icon={<Droplets className="w-5 h-5 text-status-info" />}
-        label="Water"
-        meterId="MWL-0088"
-        lastRead="6 hours ago"
-        status="active"
-      />
-
-      <MeterCard
-        icon={<Flame className="w-5 h-5 text-text-token-disabled" />}
-        label="Gas"
-        meterId=""
-        lastRead=""
-        status="not-installed"
-      />
+      {selectedUnit.meters.map((meter) => (
+        <MeterCard
+          key={meter.key}
+          icon={getMeterIcon(meter.utilityType)}
+          label={meter.label}
+          meterId={meter.meterId}
+          stsVersion={meter.stsVersion}
+          lastRead={meter.lastRead}
+          status={meter.status}
+          balance={meter.balance}
+          stale={meter.stale}
+        />
+      ))}
     </div>
   );
 };

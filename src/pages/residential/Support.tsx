@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,39 +9,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Plus, Phone, Mail, Clock } from "lucide-react";
 import { toast } from "sonner";
-
-interface Ticket {
-  id: string;
-  title: string;
-  category: string;
-  opened: string;
-  status: "Open" | "In Progress" | "Resolved";
-  lastUpdate: string;
-}
-
-const initialTickets: Ticket[] = [
-  {
-    id: "TKT-001",
-    title: "Billing query — March 2026",
-    category: "Billing",
-    opened: "22 Mar 2026",
-    status: "In Progress",
-    lastUpdate: "25 Mar — Under review by accounts",
-  },
-];
+import { useSelectedUnit, type ResidentialSupportTicket } from "@/lib/residential/selectedUnit";
 
 const ResidentialSupport = () => {
-  const [tickets, setTickets] = useState<Ticket[]>(initialTickets);
+  const selectedUnit = useSelectedUnit();
+  const [tickets, setTickets] = useState<ResidentialSupportTicket[]>(selectedUnit.support.initialTickets);
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const supportPhoneHref = `tel:${selectedUnit.support.phone.replace(/\s+/g, "")}`;
+
+  useEffect(() => {
+    setTickets(selectedUnit.support.initialTickets);
+    setCategory("");
+    setDescription("");
+    setSheetOpen(false);
+  }, [selectedUnit]);
 
   const handleSubmit = () => {
     if (!category || !description.trim()) {
       toast.error("Please fill in all fields");
       return;
     }
-    const newTicket: Ticket = {
+    const newTicket: ResidentialSupportTicket = {
       id: `TKT-${String(tickets.length + 1).padStart(3, "0")}`,
       title: `${category} query`,
       category,
@@ -56,7 +46,7 @@ const ResidentialSupport = () => {
     toast.success("Query submitted successfully");
   };
 
-  const statusColor = (s: Ticket["status"]) => {
+  const statusColor = (s: ResidentialSupportTicket["status"]) => {
     if (s === "Resolved") return "bg-status-success/15 text-status-success border-status-success/30";
     if (s === "In Progress") return "bg-status-info/15 text-status-info border-status-info/30";
     return "bg-status-warning/15 text-status-warning border-status-warning/30";
@@ -136,14 +126,14 @@ const ResidentialSupport = () => {
       <div>
         <p className="text-micro text-text-token-disabled mb-3">CONTACT OPTIONS</p>
         <div className="space-y-2">
-          <a href="tel:0800123456" className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised border border-surface-border hover:bg-surface-overlay transition-colors">
+          <a href={supportPhoneHref} className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised border border-surface-border hover:bg-surface-overlay transition-colors">
             <Phone className="w-4 h-4 text-accent-brand" />
             <div>
-              <p className="text-body text-text-token-primary">National: 0800 123 456</p>
+              <p className="text-body text-text-token-primary">National: {selectedUnit.support.phone}</p>
               <p className="text-small text-text-token-secondary">Tap to call</p>
             </div>
           </a>
-          <a href="mailto:support@pec.co.za" className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised border border-surface-border hover:bg-surface-overlay transition-colors">
+          <a href={`mailto:${selectedUnit.support.email}`} className="flex items-center gap-3 p-3 rounded-lg bg-surface-raised border border-surface-border hover:bg-surface-overlay transition-colors">
             <Mail className="w-4 h-4 text-accent-brand" />
             <div>
               <p className="text-body text-text-token-primary">Email support</p>
