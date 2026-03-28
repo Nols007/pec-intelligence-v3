@@ -114,6 +114,14 @@ const StyleGuide = () => {
                 <ColorSwatch label="ENERGY" tokenName="--accent-secondary" className="bg-accent-energy" />
               </div>
             </div>
+            <div>
+              <p className="text-subhead mb-4">Button Colours</p>
+              <div className="flex flex-wrap gap-6">
+                <ColorSwatch label="PRIMARY" tokenName="--button-primary" className="bg-button-primary" />
+                <ColorSwatch label="HOVER" tokenName="--button-primary-hover" className="bg-button-primary-hover" />
+                <ColorSwatch label="FOREGROUND" tokenName="--button-primary-fg" className="bg-button-primary-foreground" />
+              </div>
+            </div>
           </div>
         </section>
 
