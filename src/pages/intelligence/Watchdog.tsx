@@ -65,9 +65,9 @@ const Watchdog = () => {
         <KPICard label="STS-1 Legacy" value="4,210" trendDirection="down" trendValue="80" trendPeriod="last month" variant="critical" icon={Cpu} />
       </div>
 
+      <p className="text-micro text-text-token-disabled mb-3">OPERATIONAL ALERTS</p>
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-component mb-section items-start">
         <div className="space-y-3">
-          <p className="text-micro text-text-token-disabled">OPERATIONAL ALERTS</p>
           <AlertItem severity="critical" title="Prepaid v1 connector offline — 4,210 meters affected" detail="File-based sync has not completed in 3 days · Legacy BMS dependency" meta="Auto-escalated 26 Mar 2026" primaryAction={{ label: "View Connector" }} />
           <AlertItem severity="critical" title="City of Joburg — 34 meters unreachable" detail="Cluster failure in Sandton substation · Affecting 3 sites" primaryAction={{ label: "Escalate to Field Ops" }} />
           <AlertItem severity="warning" title="Mangaung Metro collection rate below 90%" detail="85.3% this month — down from 91.2% last month · 14 offline meters" primaryAction={{ label: "View Client" }} onDismiss={() => {}} />
