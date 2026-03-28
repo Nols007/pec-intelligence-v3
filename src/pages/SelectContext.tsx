@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Home, Building2, Radar } from "lucide-react";
+import pecLogo from "@/assets/pec-logo.png";
 
 const contexts = [
   {
@@ -32,9 +33,12 @@ const SelectContext = () => {
   return (
     <div className="min-h-screen bg-surface-base flex flex-col items-center justify-center p-mobile">
       <div className="w-full max-w-2xl space-y-8">
-        <div className="text-center space-y-2">
-          <h1 className="text-heading">Choose your workspace</h1>
-          <p className="text-small text-text-token-secondary">Select a context to continue</p>
+        <div className="text-center space-y-4">
+          <img src={pecLogo} alt="PEC Utility Management" className="h-12 w-auto mx-auto" />
+          <div className="space-y-1">
+            <h1 className="text-heading">Choose your workspace</h1>
+            <p className="text-small text-text-token-secondary">Select a context to continue</p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-component">
