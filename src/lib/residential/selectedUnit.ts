@@ -102,6 +102,7 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
     unitNumber: "Unit 23",
     propertyName: "Greenfields",
     displayName: "Unit 23 · Greenfields",
+    address: "23 Greenfields Estate, Sandton, Johannesburg",
     residentName: "Nols",
     residentInitials: "JD",
     home: {
@@ -199,6 +200,7 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
     unitNumber: "Unit 12",
     propertyName: "Greenfields",
     displayName: "Unit 12 · Greenfields",
+    address: "12 Greenfields Estate, Sandton, Johannesburg",
     residentName: "Lebo",
     residentInitials: "LM",
     home: {
@@ -296,6 +298,7 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
     unitNumber: "Unit 45",
     propertyName: "Rivergate",
     displayName: "Unit 45 · Rivergate",
+    address: "45 Rivergate Complex, Centurion, Pretoria",
     residentName: "Aisha",
     residentInitials: "AK",
     home: {
