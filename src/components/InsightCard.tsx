@@ -36,7 +36,7 @@ const InsightCard = ({
 
   return (
     <Card className={cn(
-      "border-l-[3px] border-l-accent-brand bg-accent-brand/15 border-none backdrop-blur-md overflow-hidden",
+      "border-l-[3px] border-l-accent-brand bg-accent-brand/15 border-none backdrop-blur-md overflow-hidden h-fit",
       className
     )}>
       {/* Header */}
