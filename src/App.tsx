@@ -12,6 +12,11 @@ import PortfolioShell from "@/layouts/PortfolioShell";
 import IntelligenceShell from "@/layouts/IntelligenceShell";
 import Placeholder from "@/pages/Placeholder";
 import NotFound from "./pages/NotFound";
+import ResidentialHome from "@/pages/residential/Home";
+import ResidentialUsage from "@/pages/residential/Usage";
+import ResidentialMeters from "@/pages/residential/Meters";
+import ResidentialBills from "@/pages/residential/Bills";
+import ResidentialSupport from "@/pages/residential/Support";
 
 const queryClient = new QueryClient();
 
@@ -30,11 +35,11 @@ const App = () => (
 
           {/* Residential (mobile) */}
           <Route path="/residential" element={<ResidentialShell />}>
-            <Route index element={<Placeholder title="Residential Home" />} />
-            <Route path="usage" element={<Placeholder title="Usage" />} />
-            <Route path="meters" element={<Placeholder title="Meters" />} />
-            <Route path="bills" element={<Placeholder title="Bills" />} />
-            <Route path="support" element={<Placeholder title="Support" />} />
+            <Route index element={<ResidentialHome />} />
+            <Route path="usage" element={<ResidentialUsage />} />
+            <Route path="meters" element={<ResidentialMeters />} />
+            <Route path="bills" element={<ResidentialBills />} />
+            <Route path="support" element={<ResidentialSupport />} />
           </Route>
 
           {/* Portfolio (desktop) */}
