@@ -86,6 +86,11 @@ export default {
         },
         "accent-brand": "hsl(var(--accent-primary))",
         "accent-energy": "hsl(var(--accent-secondary))",
+        "button-primary": {
+          DEFAULT: "hsl(var(--button-primary))",
+          hover: "hsl(var(--button-primary-hover))",
+          foreground: "hsl(var(--button-primary-foreground))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
