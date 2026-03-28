@@ -1,14 +1,16 @@
 import KPICard from "@/components/KPICard";
 import InsightCard from "@/components/InsightCard";
-import FPageLayout from "@/components/FPageLayout";
-import { FileText, Building2, TrendingUp, AlertTriangle, BarChart3, Zap, Users } from "lucide-react";
+import { FileText, TrendingUp, AlertTriangle, BarChart3, Zap, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 const ExecutiveView = () => {
   return (
-    <FPageLayout title="Executive View" subtitle="National portfolio briefing — real-time operational and compliance overview">
-      {/* KPIs */}
+    <div className="space-y-section">
+      <div>
+        <h1 className="text-heading text-text-token-primary">Executive View</h1>
+        <p className="text-body text-text-token-secondary">National portfolio briefing — real-time operational and compliance overview</p>
+      </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-component mb-section">
         <KPICard label="Active Clients" value="8" trendDirection="up" trendValue="1" trendPeriod="this quarter" icon={Users} />
         <KPICard label="Total Meters" value="192,600" trendDirection="up" trendValue="2.3%" trendPeriod="last month" icon={Zap} />
@@ -59,7 +61,7 @@ const ExecutiveView = () => {
           <FileText className="w-3.5 h-3.5 mr-1.5" /> Export IFRS S2 Report
         </Button>
       </div>
-    </FPageLayout>
+    </div>
   );
 };
 
