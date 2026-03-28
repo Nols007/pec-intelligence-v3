@@ -36,7 +36,7 @@ const InsightCard = ({
 
   return (
     <Card className={cn(
-      "border-l-[3px] border-l-accent-brand bg-accent-brand/5 border-surface-border overflow-hidden",
+      "border-l-[3px] border-l-accent-brand bg-accent-brand/8 border-none backdrop-blur-md overflow-hidden",
       className
     )}>
       {/* Header */}
@@ -71,7 +71,7 @@ const InsightCard = ({
 
       {/* Actions */}
       {suggestedActions.length > 0 && (
-        <div className="px-card-pad pb-card-pad border-t border-surface-border pt-3">
+        <div className="px-card-pad pb-card-pad border-t border-white/5 pt-3">
           <p className="text-micro text-text-token-disabled mb-2">SUGGESTED ACTIONS</p>
           <div className="flex flex-wrap gap-2">
             {suggestedActions.map((action) => (

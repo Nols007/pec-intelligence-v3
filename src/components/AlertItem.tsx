@@ -5,14 +5,14 @@ import { XCircle, AlertTriangle, CheckCircle, Info, X } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const alertVariants = cva(
-  "p-card-pad rounded-lg border transition-colors",
+  "p-card-pad rounded-xl border-none backdrop-blur-md transition-colors",
   {
     variants: {
       severity: {
-        critical: "border-l-[3px] border-l-status-critical bg-status-critical/8 border-surface-border",
-        warning: "border-l-[3px] border-l-status-warning bg-status-warning/5 border-surface-border",
-        opportunity: "border-l-[3px] border-l-status-success bg-status-success/5 border-surface-border",
-        info: "border-l-[3px] border-l-status-info bg-status-info/5 border-surface-border",
+        critical: "border-l-[3px] border-l-status-critical bg-status-critical/10",
+        warning: "border-l-[3px] border-l-status-warning bg-status-warning/8",
+        opportunity: "border-l-[3px] border-l-status-success bg-status-success/8",
+        info: "border-l-[3px] border-l-status-info bg-status-info/8",
       },
     },
     defaultVariants: { severity: "info" },
