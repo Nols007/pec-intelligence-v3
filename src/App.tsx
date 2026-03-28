@@ -17,6 +17,11 @@ import ResidentialUsage from "@/pages/residential/Usage";
 import ResidentialMeters from "@/pages/residential/Meters";
 import ResidentialBills from "@/pages/residential/Bills";
 import ResidentialSupport from "@/pages/residential/Support";
+import PortfolioDashboard from "@/pages/portfolio/Dashboard";
+import SiteDrillDown from "@/pages/portfolio/SiteDrillDown";
+import PortfolioMeters from "@/pages/portfolio/Meters";
+import ConsumptionAnalytics from "@/pages/portfolio/Consumption";
+import BillingReports from "@/pages/portfolio/BillingReports";
 
 const queryClient = new QueryClient();
 
