@@ -12,6 +12,7 @@ import PortfolioShell from "@/layouts/PortfolioShell";
 import IntelligenceShell from "@/layouts/IntelligenceShell";
 import Placeholder from "@/pages/Placeholder";
 import NotFound from "./pages/NotFound";
+import SplashScreen from "@/pages/SplashScreen";
 import ResidentialHome from "@/pages/residential/Home";
 import ResidentialUsage from "@/pages/residential/Usage";
 import ResidentialMeters from "@/pages/residential/Meters";
