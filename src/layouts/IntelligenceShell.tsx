@@ -36,10 +36,24 @@ const sections = [
   },
 ];
 
+const labelMap: Record<string, string> = {
+  "/intelligence": "National Feed",
+  "/intelligence/map": "Regional Map",
+  "/intelligence/clients": "Client Overview",
+  "/intelligence/anomalies": "Site Anomalies",
+  "/intelligence/meters": "Meter Status",
+  "/intelligence/connectors": "Connector Health",
+  "/intelligence/users": "Users & Roles",
+  "/intelligence/config": "System Config",
+  "/intelligence/audit": "Audit Log",
+};
+
 const IntelligenceShell = () => {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const pageLabel = labelMap[location.pathname] || "Intelligence";
 
   const isActive = (path: string) =>
     path === "/intelligence" ? location.pathname === path : location.pathname.startsWith(path);
@@ -102,7 +116,7 @@ const IntelligenceShell = () => {
 
       <div className="flex-1 flex flex-col min-h-screen">
         <header className="flex items-center justify-between px-page py-3 border-b border-surface-border">
-          <BreadcrumbNav />
+          <p className="text-small text-text-token-disabled">Intelligence / {pageLabel}</p>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">
