@@ -1,9 +1,10 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Map, Building2, Zap, BarChart3, Receipt, FileText, Settings, ChevronLeft, ChevronRight, LogOut, Sparkles, Presentation } from "lucide-react";
+import { LayoutDashboard, Map, Building2, Zap, BarChart3, Receipt, FileText, Settings, ChevronLeft, ChevronRight, LogOut, Presentation } from "lucide-react";
 import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import pecLogo from "@/assets/pec-logo.png";
 
 const sections = [
   {
@@ -74,8 +75,8 @@ const PortfolioShell = () => {
       >
         {/* Brand */}
         <div className="flex items-center gap-2 px-4 py-4 border-b border-surface-border">
-          <Sparkles className="w-5 h-5 text-accent-brand shrink-0" />
-          {!collapsed && <span className="text-subhead text-text-token-primary truncate">Portfolio</span>}
+          <img src={pecLogo} alt="PEC" className={collapsed ? "h-6 w-auto" : "h-8 w-auto"} />
+          {!collapsed && <span className="text-micro text-text-token-disabled">Portfolio</span>}
         </div>
 
         {/* Nav */}

@@ -5,6 +5,7 @@ import AnnotationMarker from "@/components/AnnotationMarker";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, FileText, Building2, TrendingUp, AlertTriangle, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
+import pecLogo from "@/assets/pec-logo.png";
 
 const PresentationMode = () => {
   const navigate = useNavigate();
@@ -16,7 +17,10 @@ const PresentationMode = () => {
         <Button variant="ghost" onClick={() => navigate("/portfolio")} className="text-text-token-secondary hover:text-text-token-primary">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Dashboard
         </Button>
-        <h1 className="text-heading">Portfolio Executive Briefing</h1>
+        <div className="flex items-center gap-3">
+          <img src={pecLogo} alt="PEC" className="h-8 w-auto" />
+          <h1 className="text-heading">Executive Briefing</h1>
+        </div>
         <Button size="sm" onClick={() => toast.info("IFRS S2 PDF export — mock")}>
           <FileText className="w-3.5 h-3.5 mr-1.5" /> Export IFRS S2 Report ↗
         </Button>

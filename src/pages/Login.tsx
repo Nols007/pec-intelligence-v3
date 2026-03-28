@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { Sparkles, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import pecLogo from "@/assets/pec-logo.png";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -34,10 +35,8 @@ const Login = () => {
       <Card className="w-full max-w-sm bg-surface-raised border-surface-border p-8 space-y-8">
         {/* Brand */}
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-accent-brand/15 flex items-center justify-center">
-            <Sparkles className="w-6 h-6 text-accent-brand" />
-          </div>
-          <h1 className="text-heading">PEC Intelligence</h1>
+          <img src={pecLogo} alt="PEC Utility Management" className="h-14 w-auto" />
+          <p className="text-small text-text-token-secondary">Intelligence Platform</p>
         </div>
 
         {/* Form */}

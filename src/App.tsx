@@ -12,6 +12,7 @@ import PortfolioShell from "@/layouts/PortfolioShell";
 import IntelligenceShell from "@/layouts/IntelligenceShell";
 import Placeholder from "@/pages/Placeholder";
 import NotFound from "./pages/NotFound";
+import SplashScreen from "@/pages/SplashScreen";
 import ResidentialHome from "@/pages/residential/Home";
 import ResidentialUsage from "@/pages/residential/Usage";
 import ResidentialMeters from "@/pages/residential/Meters";
@@ -42,6 +43,9 @@ const App = () => (
           <Route path="/login" element={<Login />} />
           <Route path="/select-context" element={<SelectContext />} />
           <Route path="/style-guide" element={<StyleGuide />} />
+
+          {/* Splash */}
+          <Route path="/splash/residential" element={<SplashScreen />} />
 
           {/* Residential (mobile) */}
           <Route path="/residential" element={<ResidentialShell />}>
