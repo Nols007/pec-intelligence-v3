@@ -18,6 +18,7 @@ const sections = [
     items: [
       { label: "Client Overview", icon: Building2, path: "/intelligence/clients" },
       { label: "Site Anomalies", icon: AlertTriangle, path: "/intelligence/anomalies" },
+      { label: "Executive View", icon: Shield, path: "/intelligence/executive" },
     ],
   },
   {
@@ -42,6 +43,7 @@ const labelMap: Record<string, string> = {
   "/intelligence/map": "Regional Map",
   "/intelligence/clients": "Client Overview",
   "/intelligence/anomalies": "Site Anomalies",
+  "/intelligence/executive": "Executive View",
   "/intelligence/meters": "Meter Status",
   "/intelligence/connectors": "Connector Health",
   "/intelligence/users": "Users & Roles",
