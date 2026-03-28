@@ -14,6 +14,7 @@ export interface ResidentialSelectedUnit {
   unitNumber: string;
   propertyName: string;
   displayName: string;
+  address: string;
   residentName: string;
   residentInitials: string;
   home: {
