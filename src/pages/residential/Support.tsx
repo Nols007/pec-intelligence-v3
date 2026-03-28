@@ -26,7 +26,7 @@ const initialTickets: Ticket[] = [
     category: "Billing",
     opened: "22 Mar 2026",
     status: "In Progress",
-    lastUpdate: "25 Mar — "Under review by accounts"",
+    lastUpdate: "25 Mar — Under review by accounts",
   },
 ];
 
