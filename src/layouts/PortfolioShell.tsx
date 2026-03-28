@@ -1,8 +1,9 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Map, Building2, Zap, BarChart3, Receipt, FileText, Settings, ChevronLeft, ChevronRight, LogOut, Sparkles } from "lucide-react";
+import { LayoutDashboard, Map, Building2, Zap, BarChart3, Receipt, FileText, Settings, ChevronLeft, ChevronRight, LogOut, Sparkles, Presentation } from "lucide-react";
 import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 
 const sections = [
   {
@@ -40,10 +41,25 @@ const sections = [
   },
 ];
 
+const labelMap: Record<string, string> = {
+  "/portfolio": "Dashboard",
+  "/portfolio/map": "Map View",
+  "/portfolio/sites": "Site List",
+  "/portfolio/meters": "All Meters",
+  "/portfolio/consumption": "Consumption",
+  "/portfolio/billing": "Billing",
+  "/portfolio/reports": "Reports",
+  "/portfolio/settings": "Settings",
+};
+
 const PortfolioShell = () => {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const pageLabel = location.pathname.startsWith("/portfolio/sites/")
+    ? `Sites / ${decodeURIComponent(location.pathname.split("/").pop() || "")}`
+    : labelMap[location.pathname] || "Dashboard";
 
   const isActive = (path: string) =>
     path === "/portfolio" ? location.pathname === path : location.pathname.startsWith(path);
@@ -111,8 +127,11 @@ const PortfolioShell = () => {
       <div className="flex-1 flex flex-col min-h-screen">
         {/* Header */}
         <header className="flex items-center justify-between px-page py-3 border-b border-surface-border">
-          <p className="text-small text-text-token-disabled">Portfolio / Dashboard</p>
+          <p className="text-small text-text-token-disabled">Portfolio / {pageLabel}</p>
           <div className="flex items-center gap-3">
+            <Button size="sm" variant="outline" onClick={() => navigate("/portfolio/present")} className="border-surface-border">
+              <Presentation className="w-3.5 h-3.5 mr-1.5" /> Present
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">
