@@ -79,7 +79,14 @@ function DataTable<T extends Record<string, any>>({
               return (
                 <TableHead key={col.key} className={cn("text-micro text-text-token-secondary px-4", alignClass)}>
                   {col.sortable ? (
-                    <button className={cn("inline-flex items-center gap-1 hover:text-text-token-primary transition-colors", col.align === "center" && "mx-auto", col.align === "right" && "ml-auto")} onClick={() => handleSort(col.key)}>
+                    <button
+                      className={cn(
+                        "inline-flex items-center gap-1 hover:text-text-token-primary transition-colors",
+                        col.align === "center" && "mx-auto",
+                        col.align === "right" && "ml-auto",
+                      )}
+                      onClick={() => handleSort(col.key)}
+                    >
                       {col.header}
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
@@ -87,7 +94,6 @@ function DataTable<T extends Record<string, any>>({
                 </TableHead>
               );
             })}
-            ))}
             {hasActions && <TableHead className="w-10" />}
           </TableRow>
         </TableHeader>
@@ -102,7 +108,6 @@ function DataTable<T extends Record<string, any>>({
                   </TableCell>
                 );
               })}
-              ))}
               {hasActions && (
                 <TableCell>
                   <DropdownMenu>
