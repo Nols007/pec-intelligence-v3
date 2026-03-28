@@ -56,11 +56,11 @@ const BillingReports = () => {
 
   const columns: DataTableColumn<BillingRow>[] = [
     { key: "site", header: "SITE", sortable: true },
-    { key: "type", header: "TYPE" },
-    { key: "period", header: "PERIOD", sortable: true },
-    { key: "amount", header: "AMOUNT", sortable: true },
+    { key: "type", header: "TYPE", align: "center" },
+    { key: "period", header: "PERIOD", sortable: true, align: "center" },
+    { key: "amount", header: "AMOUNT", sortable: true, align: "center" },
     {
-      key: "status", header: "STATUS", render: (row) => (
+      key: "status", header: "STATUS", align: "center", render: (row) => (
         <Badge className={`${statusBadge(row.status)} text-[0.6rem]`}>{row.status}</Badge>
       ),
     },
