@@ -74,7 +74,7 @@ function DataTable<T extends Record<string, any>>({
         <TableHeader className="sticky top-0 bg-surface-raised z-10">
           <TableRow className="border-surface-border hover:bg-transparent">
             {columns.map((col) => (
-              <TableHead key={col.key} className="text-micro text-text-token-secondary">
+              <TableHead key={col.key} className="text-micro text-text-token-secondary px-4 text-left">
                 {col.sortable ? (
                   <button className="flex items-center gap-1 hover:text-text-token-primary transition-colors" onClick={() => handleSort(col.key)}>
                     {col.header}
@@ -90,7 +90,7 @@ function DataTable<T extends Record<string, any>>({
           {sorted.map((row, i) => (
             <TableRow key={i} className="border-surface-border hover:bg-surface-overlay/50 transition-colors">
               {columns.map((col) => (
-                <TableCell key={col.key} className="text-body">
+                <TableCell key={col.key} className="text-body px-4 text-left">
                   {col.render ? col.render(row) : row[col.key]}
                 </TableCell>
               ))}
