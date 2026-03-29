@@ -6,11 +6,28 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, Download, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSelectedUnit } from "@/lib/residential/selectedUnit";
+import { toast } from "sonner";
 
 const ResidentialBills = () => {
   const navigate = useNavigate();
   const [historyOpen, setHistoryOpen] = useState(false);
   const selectedUnit = useSelectedUnit();
+  const unitContext = `${selectedUnit.unitNumber} - ${selectedUnit.propertyName}`;
+
+  const handleDownloadPdf = () => {
+    toast.success(`Statement ready for ${selectedUnit.bills.currentPeriodLabel}.`);
+  };
+
+  const handleBillingSupport = () => {
+    navigate("/residential/support", {
+      state: {
+        openNewQuery: true,
+        unitContext,
+        category: "Billing",
+        description: `Please review my ${selectedUnit.bills.currentPeriodLabel} bill. I need help checking the utility charges for ${unitContext}.`,
+      },
+    });
+  };
 
   return (
     <div className="space-y-5">
@@ -48,7 +65,7 @@ const ResidentialBills = () => {
 
         {/* Actions */}
         <div className="p-card-pad pt-0 flex gap-3">
-          <Button size="sm" variant="outline" className="flex-1">
+          <Button size="sm" variant="outline" className="flex-1" onClick={handleDownloadPdf}>
             <Download className="w-3.5 h-3.5 mr-1.5" />
             Download PDF
           </Button>
@@ -56,7 +73,7 @@ const ResidentialBills = () => {
             size="sm"
             variant="outline"
             className="flex-1"
-            onClick={() => navigate("/residential/support")}
+            onClick={handleBillingSupport}
           >
             <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
             Something wrong?

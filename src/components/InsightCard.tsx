@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { RefreshCw, ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface SuggestedAction {
   label: string;
@@ -13,6 +13,8 @@ interface InsightCardProps {
   title?: string;
   narratives: string[];
   suggestedActions?: SuggestedAction[];
+  regenerateLabel?: string;
+  actionsLabel?: string;
   className?: string;
 }
 
@@ -20,10 +22,17 @@ const InsightCard = ({
   title = "Intelligence Summary",
   narratives,
   suggestedActions = [],
+  regenerateLabel = "Regenerate",
+  actionsLabel = "SUGGESTED ACTIONS",
   className,
 }: InsightCardProps) => {
   const [narrativeIndex, setNarrativeIndex] = useState(0);
   const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    setNarrativeIndex(0);
+    setExpanded(false);
+  }, [narratives]);
 
   const handleRegenerate = () => {
     setNarrativeIndex((prev) => (prev + 1) % narratives.length);
@@ -52,7 +61,7 @@ const InsightCard = ({
           className="text-text-token-secondary hover:text-text-token-primary"
         >
           <RefreshCw className="w-3.5 h-3.5 mr-1" />
-          Regenerate
+          {regenerateLabel}
         </Button>
       </div>
 
@@ -72,7 +81,7 @@ const InsightCard = ({
       {/* Actions */}
       {suggestedActions.length > 0 && (
         <div className="px-card-pad pb-card-pad border-t border-white/5 pt-3">
-          <p className="text-micro text-text-token-disabled mb-2">SUGGESTED ACTIONS</p>
+          <p className="text-micro text-text-token-disabled mb-2">{actionsLabel}</p>
           <div className="flex flex-wrap gap-2">
             {suggestedActions.map((action) => (
               <Button

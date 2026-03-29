@@ -3,37 +3,78 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Plus, Phone, Mail, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { useSelectedUnit, type ResidentialSupportTicket } from "@/lib/residential/selectedUnit";
+import { useLocation } from "react-router-dom";
+
+type SupportNavigationState = {
+  openNewQuery?: boolean;
+  category?: string;
+  description?: string;
+  issueType?: string;
+  unitContext?: string;
+};
+
+const issueTypeOptions = [
+  "No power",
+  "No water",
+  "Meter issue",
+  "Billing query",
+  "Gas issue",
+  "Other",
+] as const;
 
 const ResidentialSupport = () => {
+  const location = useLocation();
   const selectedUnit = useSelectedUnit();
   const [tickets, setTickets] = useState<ResidentialSupportTicket[]>(selectedUnit.support.initialTickets);
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
+  const [issueType, setIssueType] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const supportPhoneHref = `tel:${selectedUnit.support.phone.replace(/\s+/g, "")}`;
+  const unitContext = `${selectedUnit.unitNumber} - ${selectedUnit.propertyName}`;
+  const navigationState = (location.state ?? null) as SupportNavigationState | null;
 
   useEffect(() => {
     setTickets(selectedUnit.support.initialTickets);
     setCategory("");
     setDescription("");
+    setIssueType("");
     setSheetOpen(false);
   }, [selectedUnit]);
 
+  useEffect(() => {
+    if (!navigationState?.openNewQuery) return;
+
+    setCategory(navigationState.category ?? "");
+    setDescription(navigationState.description ?? "");
+    setIssueType(navigationState.issueType ?? "");
+    setSheetOpen(true);
+  }, [navigationState]);
+
   const handleSubmit = () => {
+    if (category === "Report Issue" && !issueType) {
+      toast.error("Please select an issue type");
+      return;
+    }
+
     if (!category || !description.trim()) {
       toast.error("Please fill in all fields");
       return;
     }
+
+    const ticketTitle = category === "Report Issue" && issueType
+      ? `Report Issue — ${issueType}`
+      : `${category} query`;
+
     const newTicket: ResidentialSupportTicket = {
       id: `TKT-${String(tickets.length + 1).padStart(3, "0")}`,
-      title: `${category} query`,
+      title: ticketTitle,
       category,
       opened: new Date().toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" }),
       status: "Open",
@@ -42,6 +83,7 @@ const ResidentialSupport = () => {
     setTickets([newTicket, ...tickets]);
     setCategory("");
     setDescription("");
+    setIssueType("");
     setSheetOpen(false);
     toast.success("Query submitted successfully");
   };
@@ -68,6 +110,10 @@ const ResidentialSupport = () => {
               <SheetTitle className="text-heading text-text-token-primary">New Support Query</SheetTitle>
             </SheetHeader>
             <div className="space-y-4 mt-4">
+              <div className="rounded-xl border border-surface-border bg-surface-base p-3">
+                <p className="text-micro text-text-token-disabled">CONTEXT</p>
+                <p className="mt-1 text-small text-text-token-primary">{navigationState?.unitContext ?? unitContext}</p>
+              </div>
               <div className="space-y-2">
                 <Label className="text-small text-text-token-secondary">Category</Label>
                 <Select value={category} onValueChange={setCategory}>
@@ -79,10 +125,30 @@ const ResidentialSupport = () => {
                     <SelectItem value="Meter">Meter</SelectItem>
                     <SelectItem value="Payment">Payment</SelectItem>
                     <SelectItem value="Technical">Technical</SelectItem>
+                    <SelectItem value="Inspection Request">Inspection Request</SelectItem>
+                    <SelectItem value="Report Issue">Report Issue</SelectItem>
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+              {category === "Report Issue" && (
+                <div className="space-y-2">
+                  <Label className="text-small text-text-token-secondary">Issue type</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {issueTypeOptions.map((option) => (
+                      <Button
+                        key={option}
+                        type="button"
+                        variant={issueType === option ? "default" : "outline"}
+                        className="justify-start"
+                        onClick={() => setIssueType(option)}
+                      >
+                        {option}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
                 <Label className="text-small text-text-token-secondary">Description</Label>
                 <Textarea
