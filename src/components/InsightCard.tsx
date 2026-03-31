@@ -2,16 +2,23 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { RefreshCw, ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 interface SuggestedAction {
   label: string;
   onClick?: () => void;
 }
 
+interface InsightSection {
+  icon?: ReactNode;
+  title: string;
+  detail: string;
+}
+
 interface InsightCardProps {
   title?: string;
   narratives: string[];
+  sections?: InsightSection[];
   suggestedActions?: SuggestedAction[];
   regenerateLabel?: string;
   actionsLabel?: string;
@@ -21,6 +28,7 @@ interface InsightCardProps {
 const InsightCard = ({
   title = "Intelligence Summary",
   narratives,
+  sections = [],
   suggestedActions = [],
   regenerateLabel = "Regenerate",
   actionsLabel = "SUGGESTED ACTIONS",
@@ -42,6 +50,7 @@ const InsightCard = ({
   const currentNarrative = narratives[narrativeIndex];
   const isLong = currentNarrative.length > 200;
   const displayText = !expanded && isLong ? currentNarrative.slice(0, 200) + "…" : currentNarrative;
+  const hasSections = sections.length > 0;
 
   return (
     <Card className={cn(
@@ -67,14 +76,32 @@ const InsightCard = ({
 
       {/* Narrative */}
       <div className="px-card-pad py-4">
-        <p className="text-body text-text-token-primary leading-relaxed">{displayText}</p>
-        {isLong && !expanded && (
-          <button
-            onClick={() => setExpanded(true)}
-            className="text-accent-brand text-small mt-1 hover:underline"
-          >
-            Read full analysis →
-          </button>
+        {hasSections ? (
+          <div className="space-y-3">
+            {sections.map((section) => (
+              <div key={section.title}>
+                <p className="text-micro text-text-token-disabled flex items-center gap-1.5">
+                  {section.icon ? <span className="shrink-0">{section.icon}</span> : null}
+                  {section.title}
+                </p>
+                <p className="mt-1 text-small text-text-token-primary leading-relaxed">
+                  {section.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <>
+            <p className="text-body text-text-token-primary leading-relaxed">{displayText}</p>
+            {isLong && !expanded && (
+              <button
+                onClick={() => setExpanded(true)}
+                className="text-accent-brand text-small mt-1 hover:underline"
+              >
+                Read full analysis →
+              </button>
+            )}
+          </>
         )}
       </div>
 

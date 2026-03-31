@@ -37,7 +37,7 @@ const ResidentialSupport = () => {
   const [issueType, setIssueType] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const supportPhoneHref = `tel:${selectedUnit.support.phone.replace(/\s+/g, "")}`;
-  const unitContext = `${selectedUnit.unitNumber} - ${selectedUnit.propertyName}`;
+  const unitContext = selectedUnit.displayName;
   const navigationState = (location.state ?? null) as SupportNavigationState | null;
 
   useEffect(() => {

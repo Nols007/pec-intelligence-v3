@@ -142,7 +142,7 @@ const MeterStatus = () => {
         <KPICard label="Online Rate" value={`${onlineRate}%`} trendDirection="up" trendValue="0.1%" trendPeriod="yesterday" variant="success" icon={Wifi} />
         <KPICard label="Offline" value={String(offlineCount)} trendDirection="down" trendValue="3" trendPeriod="yesterday" variant="critical" icon={WifiOff} />
         <KPICard label="Stale >7 days" value={String(staleCount)} trendDirection="flat" trendValue="0" trendPeriod="last week" variant="warning" icon={Clock} />
-        <KPICard label="STS-1 Legacy" value={String(sts1Count)} trendDirection="down" trendValue="80" trendPeriod="last month" icon={Cpu} />
+        <KPICard label="STS-1 Legacy" value={String(sts1Count)} trendDirection="down" trendValue="80" trendPeriod="previous billing cycle" icon={Cpu} />
       </div>
 
       {/* Filters */}

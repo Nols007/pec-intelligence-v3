@@ -169,9 +169,9 @@ const StyleGuide = () => {
           <h2 className="text-heading">1. KPICard</h2>
           <p className="text-small">One metric per card. Delta shows direction, percentage, and period.</p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-component">
-            <KPICard label="Total Spend" value="R 1,820" subtitle="ZAR this cycle" trendDirection="down" trendValue="12%" trendPeriod="last month" icon={Zap} />
-            <KPICard label="Electricity" value="342" unit="kWh" trendDirection="down" trendValue="12%" trendPeriod="last month" icon={Zap} variant="success" />
-            <KPICard label="Water Usage" value="18.4" unit="kL" trendDirection="up" trendValue="3%" trendPeriod="last month" icon={Droplets} variant="warning" />
+            <KPICard label="Total Spend" value="R 1,820" subtitle="ZAR for current billing cycle" trendDirection="down" trendValue="12%" trendPeriod="previous billing cycle" icon={Zap} />
+            <KPICard label="Electricity" value="342" unit="kWh" trendDirection="down" trendValue="12%" trendPeriod="previous billing cycle" icon={Zap} variant="success" />
+            <KPICard label="Water Usage" value="18.4" unit="kL" trendDirection="up" trendValue="3%" trendPeriod="previous billing cycle" icon={Droplets} variant="warning" />
             <KPICard label="Meter Alerts" value="2" trendDirection="up" trendValue="1" trendPeriod="last week" variant="critical" />
           </div>
         </section>
@@ -244,9 +244,9 @@ const StyleGuide = () => {
           <Card className="p-card-pad bg-surface-raised border-surface-border">
             <FPageLayout
               kpiRow={<>
-                <KPICard label="Total Spend" value="R 4,820" trendDirection="down" trendValue="8%" trendPeriod="last month" />
-                <KPICard label="Electricity" value="1,240" unit="kWh" trendDirection="down" trendValue="5%" trendPeriod="last month" />
-                <KPICard label="Water" value="42" unit="kL" trendDirection="up" trendValue="2%" trendPeriod="last month" />
+                <KPICard label="Total Spend" value="R 4,820" trendDirection="down" trendValue="8%" trendPeriod="previous billing cycle" />
+                <KPICard label="Electricity" value="1,240" unit="kWh" trendDirection="down" trendValue="5%" trendPeriod="previous billing cycle" />
+                <KPICard label="Water" value="42" unit="kL" trendDirection="up" trendValue="2%" trendPeriod="previous billing cycle" />
                 <KPICard label="Alerts" value="3" trendDirection="up" trendValue="1" trendPeriod="last week" variant="warning" />
               </>}
               primaryContent={

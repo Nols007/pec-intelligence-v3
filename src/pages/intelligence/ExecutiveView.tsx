@@ -13,8 +13,8 @@ const ExecutiveView = () => {
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-component mb-section">
         <KPICard label="Active Clients" value="8" trendDirection="up" trendValue="1" trendPeriod="this quarter" icon={Users} />
-        <KPICard label="Total Meters" value="192,600" trendDirection="up" trendValue="2.3%" trendPeriod="last month" icon={Zap} />
-        <KPICard label="Avg Collection Rate" value="91.5%" trendDirection="up" trendValue="1.2%" trendPeriod="last month" variant="success" icon={TrendingUp} />
+        <KPICard label="Total Meters" value="192,600" trendDirection="up" trendValue="2.3%" trendPeriod="previous billing cycle" icon={Zap} />
+        <KPICard label="Avg Collection Rate" value="91.5%" trendDirection="up" trendValue="1.2%" trendPeriod="previous billing cycle" variant="success" icon={TrendingUp} />
         <KPICard label="Open Alerts" value="41" trendDirection="down" trendValue="6" trendPeriod="last week" variant="warning" icon={AlertTriangle} />
       </div>
 
@@ -39,14 +39,14 @@ const ExecutiveView = () => {
         <div className="bg-surface-raised border border-surface-border rounded-lg p-6">
           <p className="text-micro text-text-token-disabled mb-2">NATIONAL CONSUMPTION</p>
           <p className="text-[2rem] font-semibold tabular-nums text-text-token-primary">4.2 GWh</p>
-          <p className="text-body text-text-token-secondary">this month across all clients</p>
-          <p className="text-small text-status-success mt-2">↓ 3.1% vs last month</p>
+          <p className="text-body text-text-token-secondary">current billing cycle across all clients</p>
+          <p className="text-small text-status-success mt-2">↓ 3.1% vs previous billing cycle</p>
         </div>
         <div className="bg-surface-raised border border-surface-border rounded-lg p-6">
           <p className="text-micro text-text-token-disabled mb-2">OUTSTANDING BALANCE</p>
           <p className="text-[2rem] font-semibold tabular-nums text-text-token-primary">R 2.4M</p>
           <p className="text-body text-text-token-secondary">across 3 clients</p>
-          <p className="text-small text-status-warning mt-2">↑ R 180K vs last month</p>
+          <p className="text-small text-status-warning mt-2">↑ R 180K vs previous billing cycle</p>
         </div>
         <div className="bg-surface-raised border border-surface-border rounded-lg p-6">
           <p className="text-micro text-text-token-disabled mb-2">METER UPTIME</p>

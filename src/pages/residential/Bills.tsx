@@ -12,7 +12,7 @@ const ResidentialBills = () => {
   const navigate = useNavigate();
   const [historyOpen, setHistoryOpen] = useState(false);
   const selectedUnit = useSelectedUnit();
-  const unitContext = `${selectedUnit.unitNumber} - ${selectedUnit.propertyName}`;
+  const unitContext = selectedUnit.displayName;
 
   const handleDownloadPdf = () => {
     toast.success(`Statement ready for ${selectedUnit.bills.currentPeriodLabel}.`);

@@ -74,10 +74,10 @@ const SiteDrillDown = () => {
       <p className="text-small text-text-token-disabled mb-4">Portfolio / {name}</p>
       <FPageLayout
         kpiRow={<>
-          <KPICard label="Total Meters" value="12" trendDirection="flat" trendValue="0" trendPeriod="last month" />
-          <KPICard label="Active Meters" value="10" trendDirection="flat" trendValue="0" trendPeriod="last month" variant="success" />
-          <KPICard label="Avg Balance" value="R 480" trendDirection="down" trendValue="R 40" trendPeriod="last month" />
-          <KPICard label="Collection Rate" value="92%" trendDirection="up" trendValue="2%" trendPeriod="last month" />
+          <KPICard label="Total Meters" value="12" trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" />
+          <KPICard label="Active Meters" value="10" trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" variant="success" />
+          <KPICard label="Avg Balance" value="R 480" trendDirection="down" trendValue="R 40" trendPeriod="previous billing cycle" />
+          <KPICard label="Collection Rate" value="92%" trendDirection="up" trendValue="2%" trendPeriod="previous billing cycle" />
         </>}
         primaryContent={
           <DataTable

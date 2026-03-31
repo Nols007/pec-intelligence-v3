@@ -13,6 +13,7 @@ export interface ResidentialSelectedUnit {
   id: string;
   unitNumber: string;
   propertyName: string;
+  unitLabel: string;
   displayName: string;
   address: string;
   residentName: string;
@@ -28,6 +29,18 @@ export interface ResidentialSelectedUnit {
     alertDetail: string;
     alertMeta: string;
     insights: string[];
+    utilityKpis: {
+      water: {
+        usageThisMonth: number;
+        previousMonthUsage: number;
+        ratePerUnit: number;
+      };
+      gas: {
+        usageThisMonth: number;
+        previousMonthUsage: number;
+        ratePerUnit: number;
+      };
+    };
   };
   usage: {
     dailyData: Array<{
@@ -43,6 +56,29 @@ export interface ResidentialSelectedUnit {
     comparisonTrendValue: string;
     comparisonPeriod: string;
     insights: string[];
+    utilityIntelligence: Array<{
+      utilityType: "electricity" | "water" | "gas";
+      label: string;
+      sectionTitle: string;
+      riskLevel: "Stable" | "Elevated" | "Risk" | "Leak Risk" | "Neutral";
+      signal: string;
+      trend: string;
+      interpretation: string;
+      costImpact: string;
+      actionType:
+        | "topup"
+        | "optimise"
+        | "support"
+        | "view-electricity"
+        | "view-water"
+        | "view-gas";
+      actionLabel: string;
+      supportAction?: {
+        category: string;
+        issueType?: string;
+        description: string;
+      };
+    }>;
   };
   meters: Array<{
     key: string;
@@ -132,26 +168,39 @@ const emitChange = () => {
 export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit> = {
   "unit-23-greenfields": {
     id: "unit-23-greenfields",
-    unitNumber: "Unit 23",
-    propertyName: "Greenfields",
-    displayName: "Unit 23 · Greenfields",
+    unitNumber: "23",
+    propertyName: "Marais",
+    unitLabel: "23 – Marais",
+    displayName: "23 – Marais",
     address: "23 Greenfields Estate, Sandton, Johannesburg",
-    residentName: "Nols",
-    residentInitials: "JD",
+    residentName: "Marais",
+    residentInitials: "MA",
     home: {
       currentBalance: "R 428.60",
       balanceSubtitle: "≈ 7 days remaining at the current usage pattern",
       balanceTrendValue: "R 95",
       monthToDateKwh: "286",
-      monthToDateSpend: "R 572 spend this cycle",
+      monthToDateSpend: "R 572 spend for current billing cycle",
       usageTrendValue: "9%",
       alertTitle: "Night-time usage is draining your prepaid balance faster",
       alertDetail: "If the current pattern continues, your balance could run out in ~7 days. A top-up now will help you avoid a late-week interruption.",
       alertMeta: "Overnight consumption has been elevated for the last 5 days",
       insights: [
         "What happened: a steady load is showing up between 01:00 and 04:00 even though daytime usage has stayed steady. Why it matters: that overnight pattern is pulling prepaid balance down faster than expected. What to do: schedule an inspection and check the geyser timer first. Benefit: catching it early should reduce avoidable spend and lower the risk of a surprise low-balance interruption.",
-        "What happened: the unit is tracking modestly above last month rather than spiking sharply. Why it matters: that usually points to one appliance running at the wrong time, not a full change in household demand. What to do: use a small top-up for cover, then correct the overnight schedule. Benefit: you protect supply now and avoid carrying the extra cost through the rest of the cycle.",
+        "What happened: the unit is tracking modestly above the previous billing cycle rather than spiking sharply. Why it matters: that usually points to one appliance running at the wrong time, not a full change in household demand. What to do: use a small top-up for cover, then correct the overnight schedule. Benefit: you protect supply now and avoid carrying the extra cost through the rest of the current billing cycle.",
       ],
+      utilityKpis: {
+        water: {
+          usageThisMonth: 9,
+          previousMonthUsage: 8.6,
+          ratePerUnit: 20,
+        },
+        gas: {
+          usageThisMonth: 0,
+          previousMonthUsage: 0,
+          ratePerUnit: 0,
+        },
+      },
     },
     usage: {
       dailyData: unit23UsageDailyData,
@@ -159,11 +208,49 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
       projectedCycleSubtitle: "Based on your current March run rate",
       projectedCycleTrendValue: "R 52",
       comparisonValue: "+ R 52",
-      comparisonSubtitle: "About 9% higher than last month",
+      comparisonSubtitle: "About 9% higher vs previous billing cycle",
       comparisonTrendValue: "9%",
       comparisonPeriod: "Feb 2026",
       insights: [
         "Most days are still close to your normal range, but a few heavier overnight days are pushing the month slightly above plan. That pattern usually happens when a geyser timer shifts or another appliance starts running longer after midnight.",
+      ],
+      utilityIntelligence: [
+        {
+          utilityType: "electricity",
+          label: "Electricity",
+          sectionTitle: "Electricity Intelligence",
+          riskLevel: "Elevated",
+          signal: "286 kWh",
+          trend: "Overnight spikes are lifting daily usage",
+          interpretation: "Electricity is slightly above plan because one overnight load is staying active longer than usual.",
+          costImpact: "+R52 vs previous billing cycle if the current pattern holds.",
+          actionType: "optimise",
+          actionLabel: "Optimise Night Usage",
+        },
+        {
+          utilityType: "water",
+          label: "Water",
+          sectionTitle: "Water Intelligence",
+          riskLevel: "Stable",
+          signal: "9 kL",
+          trend: "Tracking within normal range",
+          interpretation: "Water usage is within expected range for this home.",
+          costImpact: "No cost impact expected.",
+          actionType: "view-water",
+          actionLabel: "Confirm Normal Usage",
+        },
+        {
+          utilityType: "gas",
+          label: "Gas",
+          sectionTitle: "Gas Intelligence",
+          riskLevel: "Neutral",
+          signal: "No gas usage",
+          trend: "No gas pattern to monitor",
+          interpretation: "This home does not use gas.",
+          costImpact: "No gas-related costs or risks apply.",
+          actionType: "view-gas",
+          actionLabel: "Confirm No Gas Usage",
+        },
       ],
     },
     meters: [
@@ -231,18 +318,19 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
   },
   "unit-12-greenfields": {
     id: "unit-12-greenfields",
-    unitNumber: "Unit 12",
-    propertyName: "Greenfields",
-    displayName: "Unit 12 · Greenfields",
+    unitNumber: "12",
+    propertyName: "Tokkie",
+    unitLabel: "12 – Tokkie",
+    displayName: "12 – Tokkie",
     address: "12 Greenfields Estate, Sandton, Johannesburg",
-    residentName: "Lebo",
-    residentInitials: "LM",
+    residentName: "Tokkie",
+    residentInitials: "TO",
     home: {
       currentBalance: "R 984.20",
       balanceSubtitle: "≈ 19 days remaining at the current usage pattern",
       balanceTrendValue: "R 120",
       monthToDateKwh: "254",
-      monthToDateSpend: "R 508 spend this cycle",
+      monthToDateSpend: "R 508 spend for current billing cycle",
       usageTrendValue: "7%",
       alertTitle: "Unexpected overnight usage has increased this week's spend",
       alertDetail: "Your balance is still healthy, but the current pattern would reduce it to zero in ~19 days. A small top-up now gives you cover while the usage spike is checked.",
@@ -251,6 +339,18 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
         "What happened: the increase is concentrated after midnight instead of across the full day. Why it matters: that usually means one timer-driven load is raising spend quietly in the background. What to do: check geyser reheating times or any overnight appliance schedule. Benefit: fixing one recurring night load can bring spend back in line without changing daytime habits.",
         "What happened: daytime demand has stayed close to normal, so the pattern looks operational rather than seasonal. Why it matters: the issue is likely specific and fixable, not a broad rise in household usage. What to do: request a quick inspection if the night profile stays elevated. Benefit: early action helps avoid a higher bill later in the cycle.",
       ],
+      utilityKpis: {
+        water: {
+          usageThisMonth: 7,
+          previousMonthUsage: 7.2,
+          ratePerUnit: 20,
+        },
+        gas: {
+          usageThisMonth: 0,
+          previousMonthUsage: 0,
+          ratePerUnit: 0,
+        },
+      },
     },
     usage: {
       dailyData: buildDailyData(5.4, 11, 7),
@@ -258,11 +358,49 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
       projectedCycleSubtitle: "Based on 18-day average",
       projectedCycleTrendValue: "R 64",
       comparisonValue: "+ R 64",
-      comparisonSubtitle: "You used 6% more electricity",
+      comparisonSubtitle: "6% higher vs previous billing cycle",
       comparisonTrendValue: "6%",
       comparisonPeriod: "Feb 2026",
       insights: [
         "Mid-month consumption increased on weekends, which often suggests more daytime occupancy rather than equipment inefficiency.",
+      ],
+      utilityIntelligence: [
+        {
+          utilityType: "electricity",
+          label: "Electricity",
+          sectionTitle: "Electricity Intelligence",
+          riskLevel: "Elevated",
+          signal: "254 kWh",
+          trend: "Small overnight uplift vs last week",
+          interpretation: "Electricity remains mostly controlled, but a mild overnight pattern is starting to raise spend.",
+          costImpact: "May add about R64 for current billing cycle if it continues.",
+          actionType: "optimise",
+          actionLabel: "Optimise Night Usage",
+        },
+        {
+          utilityType: "water",
+          label: "Water",
+          sectionTitle: "Water Intelligence",
+          riskLevel: "Stable",
+          signal: "7 kL",
+          trend: "Tracking within normal range",
+          interpretation: "Water usage is within expected range for this home.",
+          costImpact: "No cost impact expected.",
+          actionType: "view-water",
+          actionLabel: "Confirm Normal Usage",
+        },
+        {
+          utilityType: "gas",
+          label: "Gas",
+          sectionTitle: "Gas Intelligence",
+          riskLevel: "Neutral",
+          signal: "No gas usage",
+          trend: "No gas pattern to monitor",
+          interpretation: "This home does not use gas.",
+          costImpact: "No gas-related costs or risks apply.",
+          actionType: "view-gas",
+          actionLabel: "Confirm No Gas Usage",
+        },
       ],
     },
     meters: [
@@ -330,18 +468,19 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
   },
   "unit-45-rivergate": {
     id: "unit-45-rivergate",
-    unitNumber: "Unit 45",
-    propertyName: "Rivergate",
-    displayName: "Unit 45 · Rivergate",
+    unitNumber: "45",
+    propertyName: "Nico",
+    unitLabel: "45 – Nico",
+    displayName: "45 – Nico",
     address: "45 Rivergate Complex, Centurion, Pretoria",
-    residentName: "Aisha",
-    residentInitials: "AK",
+    residentName: "Nico",
+    residentInitials: "NI",
     home: {
       currentBalance: "R 268.90",
       balanceSubtitle: "≈ 5 days remaining at the current usage pattern",
       balanceTrendValue: "R 160",
       monthToDateKwh: "522",
-      monthToDateSpend: "R 1,044 spend this cycle",
+      monthToDateSpend: "R 1,044 spend for current billing cycle",
       usageTrendValue: "16%",
       alertTitle: "Low prepaid balance with sustained after-hours consumption",
       alertDetail: "At the current rate, your balance could run out in ~5 days. Topping up now will keep the unit covered while the overnight load is investigated.",
@@ -350,6 +489,18 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
         "What happened: a persistent base load is running through the night instead of dropping back after evening demand. Why it matters: that kind of pattern can drain prepaid balance quickly and keep pushing the monthly run rate up. What to do: top up now, then inspect the geyser, pump, or underfloor heating schedule. Benefit: you avoid a near-term interruption and reduce the chance of another emergency top-up before month-end.",
         "What happened: this unit is already well above its usual monthly run rate. Why it matters: the longer the overnight load stays active, the more expensive it becomes to carry. What to do: prioritise the overnight circuit check before changing anything else in the home. Benefit: solving the root cause should stabilise both daily spend and supply cover.",
       ],
+      utilityKpis: {
+        water: {
+          usageThisMonth: 12,
+          previousMonthUsage: 10.1,
+          ratePerUnit: 20,
+        },
+        gas: {
+          usageThisMonth: 64,
+          previousMonthUsage: 61,
+          ratePerUnit: 4.85,
+        },
+      },
     },
     usage: {
       dailyData: buildDailyData(11.7, 24, 12),
@@ -357,11 +508,54 @@ export const residentialUnits: Record<ResidentialUnitId, ResidentialSelectedUnit
       projectedCycleSubtitle: "Based on 18-day average",
       projectedCycleTrendValue: "R 320",
       comparisonValue: "+ R 320",
-      comparisonSubtitle: "You used 19% more electricity",
+      comparisonSubtitle: "19% higher vs previous billing cycle",
       comparisonTrendValue: "19%",
       comparisonPeriod: "Feb 2026",
       insights: [
-        "The sharpest spikes occurred after 20 March and align with the rise in overnight baseload, which may point to a geyser or pool-pump scheduling issue.",
+        "The sharpest spikes occurred after 20 March and align with the rise in overnight base load, which may point to a geyser or pool-pump scheduling issue.",
+      ],
+      utilityIntelligence: [
+        {
+          utilityType: "electricity",
+          label: "Electricity",
+          sectionTitle: "Electricity Intelligence",
+          riskLevel: "Risk",
+          signal: "522 kWh",
+          trend: "Persistent overnight base load is staying elevated",
+          interpretation: "Electricity is materially above normal and the after-hours load is now affecting supply cover.",
+          costImpact: "+R320 vs previous billing cycle with a real low-balance risk before the current billing cycle ends.",
+          actionType: "topup",
+          actionLabel: "Top Up Now",
+        },
+        {
+          utilityType: "water",
+          label: "Water",
+          sectionTitle: "Water Intelligence",
+          riskLevel: "Leak Risk",
+          signal: "12 kL",
+          trend: "Continuous low-level overnight flow",
+          interpretation: "Continuous low-level flow detected overnight.",
+          costImpact: "+15-20% usage risk for current billing cycle.",
+          actionType: "support",
+          actionLabel: "Investigate Water",
+          supportAction: {
+            category: "Report Issue",
+            issueType: "Meter issue",
+            description: "Utility: Water. Issue: suspected leak risk. Continuous low-level overnight flow detected and water usage may rise by 15-20% during the current billing cycle. Please investigate for a leak or stuck valve.",
+          },
+        },
+        {
+          utilityType: "gas",
+          label: "Gas",
+          sectionTitle: "Gas Intelligence",
+          riskLevel: "Stable",
+          signal: "64 m3",
+          trend: "Tracking within normal range",
+          interpretation: "Gas usage is consistent with normal cooking and hot-water demand.",
+          costImpact: "No cost impact expected.",
+          actionType: "view-gas",
+          actionLabel: "Review Gas Usage",
+        },
       ],
     },
     meters: [

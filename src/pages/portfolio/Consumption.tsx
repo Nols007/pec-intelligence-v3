@@ -16,7 +16,7 @@ const chartData = months.slice(0, 6).map((m) => ({
   avgBand: Math.round(2500 + Math.random() * 200),
 }));
 
-const periods = ["This Month", "Last 3M", "Last 12M", "Custom"] as const;
+const periods = ["Current Billing Cycle", "Last 3M", "Last 12M", "Custom"] as const;
 const siteColors: Record<string, string> = {
   "Sandton Office": "hsl(225 75% 55%)",
   "Greenfields": "hsl(168 70% 50%)",

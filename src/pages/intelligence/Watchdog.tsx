@@ -62,7 +62,7 @@ const Watchdog = () => {
         <KPICard label="Unread >24h" value="143" trendDirection="down" trendValue="12" trendPeriod="yesterday" variant="warning" icon={Radio} />
         <KPICard label="Low Bal <R50" value="892" trendDirection="up" trendValue="34" trendPeriod="last week" variant="warning" icon={Scale} />
         <KPICard label="Disputes Open" value="34" trendDirection="flat" trendValue="0" trendPeriod="last week" icon={AlertTriangle} />
-        <KPICard label="STS-1 Legacy" value="4,210" trendDirection="down" trendValue="80" trendPeriod="last month" variant="critical" icon={Cpu} />
+        <KPICard label="STS-1 Legacy" value="4,210" trendDirection="down" trendValue="80" trendPeriod="previous billing cycle" variant="critical" icon={Cpu} />
       </div>
 
       <p className="text-micro text-text-token-disabled mb-3">OPERATIONAL ALERTS</p>
@@ -70,7 +70,7 @@ const Watchdog = () => {
         <div className="space-y-3">
           <AlertItem severity="critical" title="Prepaid v1 connector offline — 4,210 meters affected" detail="File-based sync has not completed in 3 days · Legacy BMS dependency" meta="Auto-escalated 26 Mar 2026" primaryAction={{ label: "View Connector" }} />
           <AlertItem severity="critical" title="City of Joburg — 34 meters unreachable" detail="Cluster failure in Sandton substation · Affecting 3 sites" primaryAction={{ label: "Escalate to Field Ops" }} />
-          <AlertItem severity="warning" title="Mangaung Metro collection rate below 90%" detail="85.3% this month — down from 91.2% last month · 14 offline meters" primaryAction={{ label: "View Client" }} onDismiss={() => {}} />
+          <AlertItem severity="warning" title="Mangaung Metro collection rate below 90%" detail="85.3% for current billing cycle - down from 91.2% in previous billing cycle · 14 offline meters" primaryAction={{ label: "View Client" }} onDismiss={() => {}} />
           <AlertItem severity="warning" title="STS-1 TID rollover deadline approaching" detail="4,210 legacy meters require upgrade before Q3 2026 · 6 months remaining" onDismiss={() => {}} />
           <AlertItem severity="info" title="Cape Town CBD sync latency improved" detail="Average sync time reduced from 8min to 1min after infrastructure upgrade" onDismiss={() => {}} />
         </div>

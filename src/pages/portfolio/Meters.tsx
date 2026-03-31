@@ -105,8 +105,8 @@ const PortfolioMeters = () => {
     <div className="space-y-section">
       {/* KPI row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-component">
-        <KPICard label="Total Meters" value={String(filtered.length)} trendDirection="flat" trendValue="0" trendPeriod="last month" />
-        <KPICard label="Online" value={`${Math.round((online / filtered.length) * 100)}%`} trendDirection="flat" trendValue="0" trendPeriod="last month" variant="success" />
+        <KPICard label="Total Meters" value={String(filtered.length)} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" />
+        <KPICard label="Online" value={`${Math.round((online / filtered.length) * 100)}%`} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" variant="success" />
         <KPICard label="Offline" value={String(offline)} trendDirection="up" trendValue="1" trendPeriod="last week" variant="critical" />
         <KPICard label="STS-1 Legacy" value={String(sts1)} trendDirection="flat" trendValue="0" trendPeriod="—" variant="warning" />
       </div>

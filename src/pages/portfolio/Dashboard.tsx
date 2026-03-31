@@ -54,10 +54,10 @@ const PortfolioDashboard = () => {
   return (
     <FPageLayout
       kpiRow={<>
-        <KPICard label="Sites Active" value="24" trendDirection="flat" trendValue="0" trendPeriod="last month" icon={Building2} />
-        <KPICard label="Collection Rate" value="94.2%" trendDirection="up" trendValue="1.4%" trendPeriod="last month" variant="success" />
+        <KPICard label="Sites Active" value="24" trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" icon={Building2} />
+        <KPICard label="Collection Rate" value="94.2%" trendDirection="up" trendValue="1.4%" trendPeriod="previous billing cycle" variant="success" />
         <KPICard label="Alerts Active" value="7" trendDirection="up" trendValue="2" trendPeriod="last week" variant="warning" />
-        <KPICard label="Efficiency Score" value="71" subtitle="out of 100" trendDirection="down" trendValue="3 pts" trendPeriod="last month" />
+        <KPICard label="Efficiency Score" value="71" subtitle="out of 100" trendDirection="down" trendValue="3 pts" trendPeriod="previous billing cycle" />
       </>}
       primaryContent={
         <DataTable
@@ -86,7 +86,7 @@ const PortfolioDashboard = () => {
           <p className="text-micro text-text-token-disabled">RECENT ALERTS</p>
           <AlertItem severity="critical" title="Meter offline — Sandton Office Park, Unit 7B" detail="No read in 34 days · MEL-0042 · STS-1 Legacy" meta="Escalated 12 Mar 2026" primaryAction={{ label: "Schedule Inspection" }} />
           <AlertItem severity="warning" title="Stale read — Rosebank Heights, Unit 3A" detail="Last read 14 days ago · MEL-0101 · STS-1" primaryAction={{ label: "View Meter" }} onDismiss={() => {}} />
-          <AlertItem severity="warning" title="High consumption — Centurion Mall" detail="14% above baseline this month · Extended trading hours detected" onDismiss={() => {}} />
+          <AlertItem severity="warning" title="High consumption — Centurion Mall" detail="14% above baseline for current billing cycle · Extended trading hours detected" onDismiss={() => {}} />
         </div>
       }
     />
