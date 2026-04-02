@@ -30,6 +30,7 @@ interface AlertItemProps extends VariantProps<typeof alertVariants> {
   title: string;
   detail: string;
   meta?: string;
+  metaClassName?: string;
   primaryAction?: { label: string; onClick?: () => void };
   onDismiss?: () => void;
   className?: string;
@@ -40,6 +41,7 @@ const AlertItem = ({
   title,
   detail,
   meta,
+  metaClassName,
   primaryAction,
   onDismiss,
   className,
@@ -53,11 +55,11 @@ const AlertItem = ({
         <config.Icon className={cn("w-5 h-5 mt-0.5 shrink-0", config.color)} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className={cn("text-micro", config.color)}>{config.label}</span>
+            <span className={cn("text-xs", config.color)}>{config.label}</span>
           </div>
-          <p className="text-body text-text-token-primary mt-1">{title}</p>
-          <p className="text-small text-text-token-secondary mt-0.5">{detail}</p>
-          {meta && <p className="text-micro text-text-token-disabled mt-1">{meta}</p>}
+          <p className="mt-1 text-base font-medium text-text-token-primary">{title}</p>
+          <p className="mt-0.5 text-sm text-white/70">{detail}</p>
+          {meta && <p className={cn("mt-1 text-xs", metaClassName ?? "text-white/40")}>{meta}</p>}
           {primaryAction && (
             <div className="flex gap-2 mt-3">
               <Button size="sm" onClick={primaryAction.onClick}>{primaryAction.label}</Button>

@@ -21,7 +21,13 @@ interface InsightCardProps {
   sections?: InsightSection[];
   suggestedActions?: SuggestedAction[];
   regenerateLabel?: string;
+  onRegenerate?: () => void;
+  regenerateDisabled?: boolean;
   actionsLabel?: string;
+  actionsContainerClassName?: string;
+  actionButtonClassName?: string;
+  primaryActionButtonClassName?: string;
+  paddingClassName?: string;
   className?: string;
 }
 
@@ -31,7 +37,13 @@ const InsightCard = ({
   sections = [],
   suggestedActions = [],
   regenerateLabel = "Regenerate",
+  onRegenerate,
+  regenerateDisabled = false,
   actionsLabel = "SUGGESTED ACTIONS",
+  actionsContainerClassName,
+  actionButtonClassName,
+  primaryActionButtonClassName,
+  paddingClassName = "p-card-pad",
   className,
 }: InsightCardProps) => {
   const [narrativeIndex, setNarrativeIndex] = useState(0);
@@ -43,6 +55,11 @@ const InsightCard = ({
   }, [narratives]);
 
   const handleRegenerate = () => {
+    if (onRegenerate) {
+      onRegenerate();
+      return;
+    }
+
     setNarrativeIndex((prev) => (prev + 1) % narratives.length);
     setExpanded(false);
   };
@@ -58,33 +75,34 @@ const InsightCard = ({
       className
     )}>
       {/* Header */}
-      <div className="flex items-center justify-between p-card-pad pb-0">
+      <div className={cn("flex items-center justify-between pb-0", paddingClassName)}>
         <div className="flex items-center gap-2">
           <span className="text-accent-brand text-lg">✦</span>
-          <h3 className="text-subhead">{title}</h3>
+          <h3 className="text-base font-medium">{title}</h3>
         </div>
         <Button
           size="sm"
           variant="ghost"
           onClick={handleRegenerate}
-          className="text-text-token-secondary hover:text-text-token-primary"
+          disabled={regenerateDisabled}
+          className="text-text-token-secondary hover:text-text-token-primary disabled:opacity-70"
         >
-          <RefreshCw className="w-3.5 h-3.5 mr-1" />
+          <RefreshCw className={cn("w-3.5 h-3.5 mr-1", regenerateDisabled && "animate-spin")} />
           {regenerateLabel}
         </Button>
       </div>
 
       {/* Narrative */}
-      <div className="px-card-pad py-4">
+      <div className={cn("pt-4", paddingClassName)}>
         {hasSections ? (
           <div className="space-y-3">
             {sections.map((section) => (
               <div key={section.title}>
-                <p className="text-micro text-text-token-disabled flex items-center gap-1.5">
+                <p className="text-xs text-white/40 flex items-center gap-1.5">
                   {section.icon ? <span className="shrink-0">{section.icon}</span> : null}
                   {section.title}
                 </p>
-                <p className="mt-1 text-small text-text-token-primary leading-relaxed">
+                <p className="mt-1 text-sm text-white/70 leading-relaxed">
                   {section.detail}
                 </p>
               </div>
@@ -107,16 +125,20 @@ const InsightCard = ({
 
       {/* Actions */}
       {suggestedActions.length > 0 && (
-        <div className="px-card-pad pb-card-pad border-t border-white/5 pt-3">
-          <p className="text-micro text-text-token-disabled mb-2">{actionsLabel}</p>
-          <div className="flex flex-wrap gap-2">
-            {suggestedActions.map((action) => (
+        <div className={cn("border-t border-white/5 pt-3", paddingClassName)}>
+          <p className="text-xs text-white/40 mb-2">{actionsLabel}</p>
+          <div className={actionsContainerClassName ?? "flex flex-wrap gap-2"}>
+            {suggestedActions.map((action, index) => (
               <Button
                 key={action.label}
                 size="sm"
                 variant="outline"
                 onClick={action.onClick}
-                className="border-accent-brand/30 text-accent-brand hover:bg-accent-brand/10"
+                className={cn(
+                  "border-accent-brand/30 text-accent-brand hover:bg-accent-brand/10",
+                  actionButtonClassName,
+                  index === 0 && primaryActionButtonClassName,
+                )}
               >
                 <ArrowRight className="w-3 h-3 mr-1" />
                 {action.label}

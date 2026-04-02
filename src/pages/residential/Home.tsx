@@ -56,9 +56,14 @@ type GeneratedUtilityCTA = {
   subtext: string;
   actionType: UtilityActionType;
 };
-type UtilityOutcomeState = {
-  status: string;
-  detail?: string;
+type ActionsState = {
+  electricityOptimised: boolean;
+  electricityReviewed: boolean;
+  waterChecked: boolean;
+  leakInvestigating: boolean;
+  topUpInitiated: boolean;
+  gasChecked: boolean;
+  gasOptimised: boolean;
 };
 type SummaryStep = {
   label: string;
@@ -75,9 +80,11 @@ type HeroConfig = {
 
 const BILLING_CYCLE_LABEL = "Billing cycle: 1 Mar - 31 Mar (18 days so far)";
 const BILLING_CYCLE_DAYS = 18;
+const sectionHeaderClassName = "mb-2 text-sm font-semibold tracking-wide text-white/80";
 
 type UtilityKpis = ResidentialSelectedUnit["home"]["utilityKpis"];
 type TrendDirection = "up" | "down" | "flat";
+type TrendTone = "negative" | "warning" | "positive" | "neutral";
 
 const getBalanceDaysRemaining = (subtitle: string) =>
   Number(subtitle.match(/(\d+)/)?.[1] ?? "0");
@@ -283,14 +290,48 @@ const getUtilityStatusClass = (utility: UtilityIntelligence) => {
   return "bg-status-success/15 text-status-success border-status-success/30";
 };
 
+const getUtilityAccentClass = (utilityType: UtilityType) => {
+  if (utilityType === "electricity") return "text-amber-400";
+  if (utilityType === "water") return "text-sky-400";
+  return "text-slate-300";
+};
+
 const getUtilityIcon = (utilityType: UtilityType) => {
   if (utilityType === "electricity") {
-    return <Zap className="w-4 h-4 text-status-warning" />;
+    return <Zap className={`w-4 h-4 ${getUtilityAccentClass(utilityType)}`} />;
   }
 
   return utilityType === "water"
-    ? <Droplets className="w-4 h-4 text-status-info" />
-    : <Flame className="w-4 h-4 text-text-token-disabled" />;
+    ? <Droplets className={`w-4 h-4 ${getUtilityAccentClass(utilityType)}`} />
+    : <Flame className={`w-4 h-4 ${getUtilityAccentClass(utilityType)}`} />;
+};
+
+const getHeroMetaClass = (severity: HeroConfig["severity"]) => {
+  if (severity === "critical") return "text-status-critical";
+  if (severity === "warning") return "text-status-warning";
+  if (severity === "opportunity") return "text-status-success";
+  return "text-status-info";
+};
+
+const getBalanceTrendTone = (balanceDaysRemaining: number): TrendTone => {
+  if (balanceDaysRemaining <= 7) return "negative";
+  if (balanceDaysRemaining <= 14) return "warning";
+  return "positive";
+};
+
+const getUsageMetricTrendTone = (utility: UtilityIntelligence | undefined): TrendTone => {
+  if (!utility) return "neutral";
+  if (utility.riskLevel === "Leak Risk" || utility.riskLevel === "Risk") return "negative";
+  if (utility.riskLevel === "Elevated") return "warning";
+  return "neutral";
+};
+
+const getStatusTrendTone = (utility: UtilityIntelligence | undefined): TrendTone => {
+  if (!utility) return "neutral";
+  if (utility.riskLevel === "Leak Risk" || utility.riskLevel === "Risk") return "negative";
+  if (utility.riskLevel === "Elevated") return "warning";
+  if (utility.riskLevel === "Stable") return "positive";
+  return "neutral";
 };
 
 const getUtilityInsight = (utility: UtilityIntelligence) => {
@@ -623,9 +664,15 @@ const ResidentialHome = () => {
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
   const [utilityActionModal, setUtilityActionModal] = useState<UtilityCardModal | null>(null);
   const [selectedAmount, setSelectedAmount] = useState("R200");
-  const [utilityOutcomeStates, setUtilityOutcomeStates] = useState<
-    Partial<Record<UtilityType, UtilityOutcomeState>>
-  >({});
+  const [actionsState, setActionsState] = useState<ActionsState>({
+    electricityOptimised: false,
+    electricityReviewed: false,
+    waterChecked: false,
+    leakInvestigating: false,
+    topUpInitiated: false,
+    gasChecked: false,
+    gasOptimised: false,
+  });
 
   const topUpLabel = "Top Up Electricity";
   const issueLabel = "Report Issue";
@@ -685,16 +732,99 @@ const ResidentialHome = () => {
     balanceDaysRemaining,
   });
 
+  const getActionButtonLabel = (actionType: UtilityActionType, defaultLabel: string) => {
+    switch (actionType) {
+      case "topup":
+        return actionsState.topUpInitiated ? "Top-Up Scheduled ✓" : defaultLabel;
+      case "optimise-electricity":
+        return actionsState.electricityOptimised ? "Optimisation Applied ✓" : defaultLabel;
+      case "review-electricity":
+        return actionsState.electricityReviewed ? "Monitoring Active ✓" : defaultLabel;
+      case "investigate-water":
+        return actionsState.leakInvestigating ? "Investigation Started ✓" : defaultLabel;
+      case "review-water":
+        return actionsState.waterChecked ? "Monitoring Active ✓" : defaultLabel;
+      case "optimise-gas":
+        return actionsState.gasOptimised ? "Efficiency Active ✓" : defaultLabel;
+      case "review-gas":
+        return actionsState.gasChecked ? "Tracking ✓" : defaultLabel;
+      default:
+        return defaultLabel;
+    }
+  };
+
+  const getActionFeedback = (actionType: UtilityActionType, defaultSubtext: string) => {
+    switch (actionType) {
+      case "topup":
+        return actionsState.topUpInitiated
+          ? {
+              status: "Supply recovery in progress",
+              detail: "Top-up token sent for current billing cycle",
+            }
+          : { status: defaultSubtext };
+      case "optimise-electricity":
+        return actionsState.electricityOptimised
+          ? {
+              status: "Night usage trend is stabilising",
+              detail: "Monitoring overnight reduction this billing cycle",
+            }
+          : { status: defaultSubtext };
+      case "review-electricity":
+        return actionsState.electricityReviewed
+          ? {
+              status: "No action needed right now",
+              detail: "Monitoring continues",
+            }
+          : { status: defaultSubtext };
+      case "investigate-water":
+        return actionsState.leakInvestigating
+          ? {
+              status: "Leak investigation request submitted",
+              detail: "Leak check requested",
+            }
+          : { status: defaultSubtext };
+      case "review-water":
+        return actionsState.waterChecked
+          ? {
+              status: "Usage being monitored — no action required",
+              detail: "Monitoring continues",
+            }
+          : { status: defaultSubtext };
+      case "optimise-gas":
+        return actionsState.gasOptimised
+          ? {
+              status: "Gas efficiency is being tracked",
+              detail: "Monitoring gas efficiency this billing cycle",
+            }
+          : { status: defaultSubtext };
+      case "review-gas":
+        return actionsState.gasChecked
+          ? {
+              status: "No action needed — system is tracking normally",
+              detail: "Gas excluded from monitoring",
+            }
+          : { status: defaultSubtext };
+      default:
+        return { status: defaultSubtext };
+    }
+  };
+
+  const isUtilityActionActive = (utilityType: UtilityType) => {
+    if (utilityType === "electricity") {
+      return actionsState.topUpInitiated || actionsState.electricityOptimised || actionsState.electricityReviewed;
+    }
+
+    if (utilityType === "water") {
+      return actionsState.waterChecked || actionsState.leakInvestigating;
+    }
+
+    return actionsState.gasChecked || actionsState.gasOptimised;
+  };
+
   const completeUtilityAction = ({
-    utilityType,
-    status,
-    detail,
     toastMessage,
     closeTopUpModal = false,
   }: {
-    utilityType: UtilityType;
-    status: string;
-    detail?: string;
     toastMessage: string;
     closeTopUpModal?: boolean;
   }) => {
@@ -703,13 +833,6 @@ const ResidentialHome = () => {
     }
 
     setUtilityActionModal(null);
-    setUtilityOutcomeStates((current) => ({
-      ...current,
-      [utilityType]: {
-        status,
-        detail,
-      },
-    }));
     toast.success(toastMessage);
   };
 
@@ -763,66 +886,81 @@ const ResidentialHome = () => {
     }
   };
 
+  const invokeUtilityAction = (actionType: UtilityActionType) => () => {
+    handleUtilityAction(actionType);
+  };
+
+  const invokeInspection = () => {
+    handleInspection();
+  };
+
   const handleConfirmTopUp = () => {
+    setActionsState((current) => ({
+      ...current,
+      topUpInitiated: true,
+    }));
     completeUtilityAction({
-      utilityType: "electricity",
-      status: "Top-up confirmed",
-      detail: "Balance support added for current billing cycle",
       toastMessage: "Payment successful. Token sent.",
       closeTopUpModal: true,
     });
   };
 
   const handleApplyNightOptimisation = () => {
+    setActionsState((current) => ({
+      ...current,
+      electricityOptimised: true,
+    }));
     completeUtilityAction({
-      utilityType: "electricity",
-      status: "Optimisation active",
-      detail: "Monitoring impact this billing cycle",
       toastMessage: "Night optimisation applied — monitoring this billing cycle",
     });
   };
 
   const handleCreateLeakCheckRequest = () => {
+    setActionsState((current) => ({
+      ...current,
+      leakInvestigating: true,
+    }));
     completeUtilityAction({
-      utilityType: "water",
-      status: "Leak check requested",
-      detail: "Request prepared for this home",
       toastMessage: "Leak investigation request prepared",
     });
   };
 
   const handleApplyGasPlan = () => {
+    setActionsState((current) => ({
+      ...current,
+      gasOptimised: true,
+    }));
     completeUtilityAction({
-      utilityType: "gas",
-      status: "Efficiency plan active",
-      detail: "Monitoring gas efficiency this billing cycle",
       toastMessage: "Efficient gas plan applied — monitoring usage this billing cycle",
     });
   };
 
   const handleConfirmElectricityReview = () => {
+    setActionsState((current) => ({
+      ...current,
+      electricityReviewed: true,
+    }));
     completeUtilityAction({
-      utilityType: "electricity",
-      status: "Electricity reviewed",
-      detail: "No unusual electricity risk is showing up right now",
       toastMessage: "Electricity status reviewed — continuing to monitor",
     });
   };
 
   const handleConfirmWaterReview = () => {
+    setActionsState((current) => ({
+      ...current,
+      waterChecked: true,
+    }));
     completeUtilityAction({
-      utilityType: "water",
-      status: "Normal usage confirmed",
-      detail: "Monitoring water usage this billing cycle",
       toastMessage: "Water usage confirmed — monitoring this billing cycle",
     });
   };
 
   const handleConfirmGasReview = () => {
+    setActionsState((current) => ({
+      ...current,
+      gasChecked: true,
+    }));
     completeUtilityAction({
-      utilityType: "gas",
-      status: "No gas connection confirmed",
-      detail: "No gas monitoring needed for this home",
       toastMessage: "Gas status confirmed — no active connection to monitor",
     });
   };
@@ -851,48 +989,49 @@ const ResidentialHome = () => {
   const summaryPrimaryAction =
     dominantUtility?.utilityType === "water"
       ? {
-          label: "Investigate Leak",
-          onClick: () => handleUtilityAction("investigate-water"),
+          label: getActionButtonLabel("investigate-water", "Investigate Leak"),
+          onClick: invokeUtilityAction("investigate-water"),
         }
       : dominantUtility?.utilityType === "electricity" && (balanceDaysRemaining <= 7 || dominantUtility.riskLevel === "Risk")
         ? {
-            label: "Top Up Now",
-            onClick: () => handleUtilityAction("topup"),
+            label: getActionButtonLabel("topup", "Top Up Now"),
+            onClick: invokeUtilityAction("topup"),
           }
         : dominantUtility?.utilityType === "gas"
           ? {
-              label: "Optimise Gas Heating",
-              onClick: () => handleUtilityAction("optimise-gas"),
+              label: getActionButtonLabel("optimise-gas", "Optimise Gas Heating"),
+              onClick: invokeUtilityAction("optimise-gas"),
             }
           : {
-              label: "Reduce Night Spend",
-              onClick: () => handleUtilityAction("optimise-electricity"),
+              label: getActionButtonLabel("optimise-electricity", "Reduce Night Spend"),
+              onClick: invokeUtilityAction("optimise-electricity"),
             };
 
   const summarySecondaryAction =
     dominantUtility?.utilityType === "water"
-      ? {
-          label:
-            balanceDaysRemaining <= 7
-              ? "Top Up Now"
-              : "Reduce Night Spend",
-          onClick: () =>
-            handleUtilityAction(balanceDaysRemaining <= 7 ? "topup" : "optimise-electricity"),
+        ? {
+            label:
+              balanceDaysRemaining <= 7
+                ? getActionButtonLabel("topup", "Top Up Now")
+                : getActionButtonLabel("optimise-electricity", "Reduce Night Spend"),
+          onClick: invokeUtilityAction(
+            balanceDaysRemaining <= 7 ? "topup" : "optimise-electricity",
+          ),
         }
       : dominantUtility?.utilityType === "electricity" && (balanceDaysRemaining <= 7 || dominantUtility.riskLevel === "Risk")
         ? {
-            label: "Reduce Night Spend",
-            onClick: () => handleUtilityAction("optimise-electricity"),
+            label: getActionButtonLabel("optimise-electricity", "Reduce Night Spend"),
+            onClick: invokeUtilityAction("optimise-electricity"),
           }
         : dominantUtility?.utilityType === "electricity"
           ? {
               label: inspectionLabel,
-              onClick: handleInspection,
+              onClick: invokeInspection,
             }
           : dominantUtility?.utilityType === "gas" && electricityUtility
             ? {
-                label: "Reduce Night Spend",
-                onClick: () => handleUtilityAction("optimise-electricity"),
+                label: getActionButtonLabel("optimise-electricity", "Reduce Night Spend"),
+                onClick: invokeUtilityAction("optimise-electricity"),
               }
             : null;
 
@@ -1116,32 +1255,33 @@ const ResidentialHome = () => {
     : null;
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto w-full max-w-md px-4 pb-8">
       {/* HERO ALERT */}
-      <div className="space-y-2">
-        <div>
+      <div className="w-full space-y-4">
+        <div className="space-y-2">
           <h1 className="text-heading">Welcome back, {selectedUnit.residentName}</h1>
-          <p className="text-small text-text-token-secondary mt-0.5">{selectedUnit.unitLabel}</p>
-          <p className="text-micro text-text-token-disabled mt-1">{BILLING_CYCLE_LABEL}</p>
+          <p className="text-micro text-text-token-disabled">{BILLING_CYCLE_LABEL}</p>
         </div>
         <AlertItem
           severity={hero.severity}
           title={hero.title}
           detail={hero.detail}
-          meta={hero.meta}
+          meta={actionsState.topUpInitiated && hero.actionType === "topup" ? "Supply recovery in progress" : hero.meta}
+          metaClassName={getHeroMetaClass(hero.severity)}
+          className={hero.severity === "critical" ? "w-full border border-primary/30 shadow-md shadow-primary/10" : "w-full"}
           primaryAction={{
-            label: hero.actionLabel,
+            label: getActionButtonLabel(hero.actionType, hero.actionLabel),
             onClick: () => handleUtilityAction(hero.actionType),
           }}
         />
       </div>
 
       {/* UTILITY KPI CARDS */}
-      <div className="space-y-4">
-        <div>
-          <div className="mb-3 flex items-center gap-2">
-            <Zap className="h-4 w-4 text-status-warning" />
-            <p className="text-micro text-text-token-disabled">ELECTRICITY</p>
+      <>
+        <div className="mt-6 w-full space-y-4">
+          <div className={`${sectionHeaderClassName} flex items-center gap-2`}>
+            <Zap className={`h-4 w-4 ${getUtilityAccentClass("electricity")}`} />
+            <p className={`text-sm font-semibold ${getUtilityAccentClass("electricity")}`}>ELECTRICITY</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <KPICard
@@ -1152,10 +1292,11 @@ const ResidentialHome = () => {
               trendDirection={
                 balanceDaysRemaining <= 7 ? "down" : balanceDaysRemaining <= 14 ? "flat" : "up"
               }
+              trendTone={getBalanceTrendTone(balanceDaysRemaining)}
               trendValue={selectedUnit.home.balanceTrendValue}
               trendPeriod="recommended buffer"
               icon={Zap}
-              variant={getKpiVariant(electricityUtility)}
+              iconClassName={getUtilityAccentClass("electricity")}
             />
             <KPICard
               label="Current billing cycle"
@@ -1163,28 +1304,30 @@ const ResidentialHome = () => {
               unit="kWh"
               subtitle={`${selectedUnit.home.monthToDateSpend.replace(" spend for current billing cycle", "")} so far`}
               trendDirection={electricityUsageComparison.direction}
+              trendTone={getUsageMetricTrendTone(electricityUtility)}
               trendValue={electricityUsageComparison.value}
               trendPeriod="previous billing cycle"
               icon={TrendingUp}
-              variant={getKpiVariant(electricityUtility)}
+              iconClassName={getUtilityAccentClass("electricity")}
             />
             <KPICard
               label="Usage Status"
               value={getUtilityStatusLabel(electricityUtility ?? utilityCards[0])}
               subtitle={getUtilityKpiStatusSubtitle(electricityUtility ?? utilityCards[0])}
               trendDirection={getStatusTrendMeta(electricityUtility).direction}
+              trendTone={getStatusTrendTone(electricityUtility)}
               trendValue={getStatusTrendMeta(electricityUtility).value}
               trendPeriod={getStatusTrendMeta(electricityUtility).period}
               icon={AlertTriangle}
-              variant={getKpiVariant(electricityUtility)}
+              iconClassName={getUtilityAccentClass("electricity")}
             />
           </div>
         </div>
 
-        <div>
-          <div className="mb-3 flex items-center gap-2">
-            <Droplets className="h-4 w-4 text-status-info" />
-            <p className="text-micro text-text-token-disabled">WATER</p>
+        <div className="mt-6 w-full space-y-4">
+          <div className={`${sectionHeaderClassName} flex items-center gap-2`}>
+            <Droplets className={`h-4 w-4 ${getUtilityAccentClass("water")}`} />
+            <p className={`text-sm font-semibold ${getUtilityAccentClass("water")}`}>WATER</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <KPICard
@@ -1193,10 +1336,11 @@ const ResidentialHome = () => {
               value={formatRand(waterEstimatedCost)}
               subtitle={`Based on ${formatWholeNumber(utilityKpis.water.usageThisMonth)} kL used so far`}
               trendDirection={waterUsageComparison.direction}
+              trendTone={getUsageMetricTrendTone(waterUtility)}
               trendValue={waterUsageComparison.value}
               trendPeriod="previous billing cycle"
               icon={Droplets}
-              variant={getKpiVariant(waterUtility)}
+              iconClassName={getUtilityAccentClass("water")}
             />
             <KPICard
               label="Current billing cycle"
@@ -1204,28 +1348,30 @@ const ResidentialHome = () => {
               unit="kL"
               subtitle={`${formatRand(waterEstimatedCost)} estimated so far`}
               trendDirection={waterUsageComparison.direction}
+              trendTone={getUsageMetricTrendTone(waterUtility)}
               trendValue={waterUsageComparison.value}
               trendPeriod="previous billing cycle"
               icon={TrendingUp}
-              variant={getKpiVariant(waterUtility)}
+              iconClassName={getUtilityAccentClass("water")}
             />
             <KPICard
               label="Usage Status"
               value={getUtilityStatusLabel(waterUtility ?? utilityCards[0])}
               subtitle={getUtilityKpiStatusSubtitle(waterUtility ?? utilityCards[0])}
               trendDirection={getStatusTrendMeta(waterUtility).direction}
+              trendTone={getStatusTrendTone(waterUtility)}
               trendValue={getStatusTrendMeta(waterUtility).value}
               trendPeriod={getStatusTrendMeta(waterUtility).period}
               icon={AlertTriangle}
-              variant={getKpiVariant(waterUtility)}
+              iconClassName={getUtilityAccentClass("water")}
             />
           </div>
         </div>
 
-        <div>
-          <div className="mb-3 flex items-center gap-2">
-            <Flame className="h-4 w-4 text-text-token-secondary" />
-            <p className="text-micro text-text-token-disabled">GAS</p>
+        <div className="mt-6 w-full space-y-4">
+          <div className={`${sectionHeaderClassName} flex items-center gap-2`}>
+            <Flame className={`h-4 w-4 ${getUtilityAccentClass("gas")}`} />
+            <p className={`text-sm font-semibold ${getUtilityAccentClass("gas")}`}>GAS</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <KPICard
@@ -1242,10 +1388,11 @@ const ResidentialHome = () => {
                   : "No gas cost applies to this home"
               }
               trendDirection={gasUsageComparison.direction}
+              trendTone={getUsageMetricTrendTone(gasUtility)}
               trendValue={utilityKpis.gas.usageThisMonth > 0 ? gasUsageComparison.value : "No usage"}
               trendPeriod="previous billing cycle"
               icon={Flame}
-              variant={getKpiVariant(gasUtility)}
+              iconClassName={getUtilityAccentClass("gas")}
             />
             <KPICard
               label="Current billing cycle"
@@ -1261,68 +1408,78 @@ const ResidentialHome = () => {
                   : "No gas cost so far"
               }
               trendDirection={gasUsageComparison.direction}
+              trendTone={getUsageMetricTrendTone(gasUtility)}
               trendValue={utilityKpis.gas.usageThisMonth > 0 ? gasUsageComparison.value : "No change"}
               trendPeriod="previous billing cycle"
               icon={TrendingUp}
-              variant={getKpiVariant(gasUtility)}
+              iconClassName={getUtilityAccentClass("gas")}
             />
             <KPICard
               label="Usage Status"
               value={getUtilityStatusLabel(gasUtility ?? utilityCards[0])}
               subtitle={getUtilityKpiStatusSubtitle(gasUtility ?? utilityCards[0])}
               trendDirection={getStatusTrendMeta(gasUtility).direction}
+              trendTone={getStatusTrendTone(gasUtility)}
               trendValue={getStatusTrendMeta(gasUtility).value}
               trendPeriod={getStatusTrendMeta(gasUtility).period}
               icon={AlertTriangle}
-              variant={getKpiVariant(gasUtility)}
+              iconClassName={getUtilityAccentClass("gas")}
             />
           </div>
         </div>
-      </div>
+      </>
 
       {/* UTILITY INTELLIGENCE */}
-      <div>
-        <p className="text-micro text-text-token-disabled mb-3">UTILITY INTELLIGENCE</p>
-        <div className="space-y-3">
+      <div className="mt-6 w-full space-y-4">
+        <div className="w-full">
+          <p className="text-[0.7rem] uppercase tracking-[0.18em] text-white/45">
+            UTILITY INTELLIGENCE
+          </p>
+        </div>
+        <div className="space-y-4">
           {sortedUtilities.map((utility) => {
             const utilityCTA = utilityCardCtas[utility.utilityType];
-            const utilityOutcome = utilityOutcomeStates[utility.utilityType];
+            const utilityOutcome = getActionFeedback(utilityCTA.actionType, utilityCTA.subtext);
 
             return (
               <Card
                 key={utility.utilityType}
-                className="border-surface-border bg-surface-raised p-card-pad"
+                className={`bg-surface-raised p-card-pad ${
+                  isUtilityActionActive(utility.utilityType)
+                    ? "border-status-success/30"
+                    : "border-surface-border"
+                }`}
               >
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5">{getUtilityIcon(utility.utilityType)}</div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex items-center gap-2">
-                      <p className="text-subhead text-text-token-primary">{utility.label}</p>
+                      <p className={`text-base font-medium ${getUtilityAccentClass(utility.utilityType)}`}>{utility.label}</p>
                       <Badge className={`${getUtilityStatusClass(utility)} text-[0.6rem] px-1.5 py-0`}>
                         {getUtilityStatusLabel(utility)}
                       </Badge>
                     </div>
-                    <p className="mt-3 text-small text-text-token-primary">
+                    <p className="text-sm text-white/70">
                       {getUtilityContextLine(utility, selectedUnit)}
                     </p>
-                    <p className="mt-1 text-small text-text-token-secondary">{getUtilityTrendLine(utility)}</p>
-                    <p className="mt-1 text-small text-text-token-primary">
+                    <p className="text-sm text-white/70">{getUtilityTrendLine(utility)}</p>
+                    <p className="text-sm text-white/70">
                       {getUtilityImplicationLine(utility, selectedUnit)}
                     </p>
-                    <div className="mt-3 flex flex-col items-start">
+                    <div className="flex flex-col items-start space-y-2 pt-1">
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => handleUtilityAction(utilityCTA.actionType)}
                       >
-                        {utilityCTA.label}
+                        {getActionButtonLabel(utilityCTA.actionType, utilityCTA.label)}
                       </Button>
-                      <div className="mt-2">
-                        <p className="text-micro text-text-token-secondary">
-                          {utilityOutcome?.status ?? utilityCTA.subtext}
+                      <div className="space-y-2">
+                        <p className="text-xs text-white/40">
+                          {utilityOutcome.status}
                         </p>
-                        {utilityOutcome?.detail && (
-                          <p className="text-micro text-text-token-disabled mt-0.5">
+                        {utilityOutcome.detail && (
+                          <p className="text-xs text-white/40">
                             {utilityOutcome.detail}
                           </p>
                         )}
@@ -1337,23 +1494,33 @@ const ResidentialHome = () => {
       </div>
 
       {/* INTELLIGENCE SUMMARY */}
-      <InsightCard
-        narratives={[summarySections.map((section) => section.detail).join(" ")]}
-        sections={summarySections}
-        regenerateLabel="Re-analyse Home"
-        actionsLabel="RECOMMENDED NEXT STEPS"
-        suggestedActions={summaryActions}
-      />
+      <div className="mt-6 w-full">
+        <InsightCard
+          narratives={[summarySections.map((section) => section.detail).join(" ")]}
+          sections={summarySections}
+          regenerateLabel="Re-analyse Home"
+          actionsLabel="RECOMMENDED NEXT STEPS"
+          suggestedActions={summaryActions}
+          actionsContainerClassName="flex flex-col gap-2"
+          actionButtonClassName="w-full"
+          primaryActionButtonClassName="border-primary/30 shadow-md shadow-primary/10"
+          paddingClassName="p-5"
+          className="w-full rounded-2xl border border-blue-400/20 bg-gradient-to-b from-blue-500/[0.08] to-transparent shadow-[0_0_20px_rgba(59,130,246,0.15)]"
+        />
+      </div>
 
       {/* QUICK ACTIONS */}
-      <div>
-        <p className="text-micro text-text-token-disabled mb-3">QUICK ACTIONS</p>
-        <div className="flex gap-3">
-          <Button className="flex-1 rounded-full" onClick={() => handleUtilityAction("topup")}>
+      <div className="mt-6 mb-6 w-full">
+        <p className="mb-3 text-[0.7rem] uppercase tracking-[0.18em] text-white/45">QUICK ACTIONS</p>
+        <div className="flex w-full gap-3">
+          <Button
+            className="flex-1 h-11 rounded-xl bg-white/10 hover:bg-white/20"
+            onClick={() => handleUtilityAction("topup")}
+          >
             <CreditCard className="w-4 h-4 mr-2" />
-            {topUpLabel}
+            {getActionButtonLabel("topup", topUpLabel)}
           </Button>
-          <Button variant="outline" className="flex-1 rounded-full" onClick={handleReportIssue}>
+          <Button variant="outline" className="flex-1 h-11 rounded-xl" onClick={handleReportIssue}>
             {issueLabel}
           </Button>
         </div>
