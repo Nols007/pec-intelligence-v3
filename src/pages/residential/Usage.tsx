@@ -1,22 +1,23 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { useLocation } from "react-router-dom";
 import {
   CartesianGrid,
   Line,
   LineChart,
   ReferenceArea,
   ReferenceDot,
+  ReferenceLine,
   ResponsiveContainer,
-  Tooltip as RTooltip,
+  Tooltip as RechartsTooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { Droplets, Flame, Zap } from "lucide-react";
+import { Droplets, Flame, TrendingUp, Zap } from "lucide-react";
 import { toast } from "sonner";
-import KPICard from "@/components/KPICard";
 import InsightCard from "@/components/InsightCard";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -25,624 +26,794 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useSelectedUnit } from "@/lib/residential/selectedUnit";
+import { useSelectedUnit, type ResidentialSelectedUnit } from "@/lib/residential/selectedUnit";
 
-type UsageMode = "live-view" | "this-cycle" | "trend-view" | "forecast";
-
+type UtilityIntelligence = ResidentialSelectedUnit["usage"]["utilityIntelligence"][number];
+type UtilityType = UtilityIntelligence["utilityType"];
+type UsageNavigationState = {
+  focusUtility?: UtilityType;
+};
 type ChartPoint = {
-  label: string;
+  day: number;
   kWh: number;
   cost: number;
 };
 
-type UsageNavigationState = {
-  focusUtility?: "electricity" | "water" | "gas";
+const BILLING_CYCLE_LABEL = "Billing cycle: 1 Mar - 31 Mar (18 days so far)";
+const sectionLabelClassName = "text-[0.7rem] uppercase tracking-[0.18em] text-white/45";
+const bodyTextClassName = "text-sm text-white/70";
+
+const formatWholeNumber = (value: number) =>
+  Number.isInteger(value) ? value.toString() : value.toFixed(1);
+
+const formatRand = (amount: number) => `R ${Math.round(amount).toLocaleString("en-ZA")}`;
+
+const extractRandAmount = (value: string) => {
+  const match = value.match(/R\s*([\d.]+)/i);
+  return match ? Math.round(Number(match[1])) : 0;
 };
 
-type ModeConfig = {
-  chartTitle: string;
-  chartLabel: string;
-  xAxisLabel: string;
-  yAxisLabel: string;
-  data: ChartPoint[];
-  peakMarker: { label: string; kWh: number; text: string };
-  aboveNormalRange?: { start: string; end: string; label: string };
-  primaryCard: {
-    label: string;
-    value: string;
-    subtitle: string;
-    trendValue: string;
-    trendPeriod: string;
-  };
-  comparisonCard: {
-    label: string;
-    value: string;
-    subtitle: string;
-    trendValue: string;
-    trendPeriod: string;
-  };
-  insights: string[];
-};
-
-const BILLING_CYCLE_DAYS = 18;
-
-const parseRandValue = (value: string) => Number(value.replace(/[^\d.]/g, "")) || 0;
-
-const formatShortDate = (date: Date) =>
-  date.toLocaleDateString("en-ZA", {
-    day: "numeric",
-    month: "short",
-  });
-
-const formatUtilitySignal = (signal: string) =>
-  signal.trim().replace(/\bm3\b/g, "m³");
-
-const getUtilityContextText = (
-  utility: ReturnType<typeof useSelectedUnit>["usage"]["utilityIntelligence"][number],
-  cycleDays: number = BILLING_CYCLE_DAYS,
-) => {
-  if (utility.utilityType === "gas" && utility.riskLevel === "Neutral") {
-    return `No gas used over the last ${cycleDays} days (current billing cycle)`;
+const formatPercentDelta = (current: number, previous: number) => {
+  if (previous <= 0) {
+    return current > 0 ? "New usage vs previous billing cycle" : "No change vs previous billing cycle";
   }
 
-  return `${formatUtilitySignal(utility.signal)} used over the last ${cycleDays} days (current billing cycle)`;
+  const delta = ((current - previous) / previous) * 100;
+
+  if (Math.round(delta) === 0) {
+    return "No change vs previous billing cycle";
+  }
+
+  return `${delta > 0 ? "+" : "-"}${Math.abs(Math.round(delta))}% vs previous billing cycle`;
 };
 
-const CustomTooltip = ({
+const formatNeutralChange = (current: number, previous: number) => {
+  if (previous <= 0) {
+    return current > 0 ? "New vs previous billing cycle" : "No change vs previous billing cycle";
+  }
+
+  const delta = ((current - previous) / previous) * 100;
+
+  if (Math.round(delta) === 0) {
+    return "No change vs previous billing cycle";
+  }
+
+  return `${delta > 0 ? "+" : "-"}${Math.abs(Math.round(delta))}% vs previous billing cycle`;
+};
+
+const getUtilityAccentClass = (utilityType: UtilityType) => {
+  if (utilityType === "electricity") return "text-amber-400";
+  if (utilityType === "water") return "text-sky-400";
+  return "text-slate-300";
+};
+
+const getUtilityIcon = (utilityType: UtilityType) => {
+  if (utilityType === "electricity") {
+    return <Zap className={`h-4 w-4 ${getUtilityAccentClass(utilityType)}`} />;
+  }
+
+  return utilityType === "water"
+    ? <Droplets className={`h-4 w-4 ${getUtilityAccentClass(utilityType)}`} />
+    : <Flame className={`h-4 w-4 ${getUtilityAccentClass(utilityType)}`} />;
+};
+
+const getUtilityStatusLabel = (utility: UtilityIntelligence) => {
+  if (utility.utilityType === "gas" && utility.riskLevel === "Neutral") {
+    return "Not connected";
+  }
+
+  if (utility.utilityType === "electricity" && utility.riskLevel === "Risk") {
+    return "Elevated";
+  }
+
+  return utility.riskLevel;
+};
+
+const getUtilityStatusClass = (utility: UtilityIntelligence) => {
+  if (utility.riskLevel === "Leak Risk" || utility.riskLevel === "Risk") {
+    return "bg-status-critical/15 text-status-critical border-status-critical/30";
+  }
+
+  if (utility.riskLevel === "Elevated") {
+    return "bg-status-warning/15 text-status-warning border-status-warning/30";
+  }
+
+  if (utility.riskLevel === "Neutral") {
+    return "bg-surface-base text-text-token-secondary border-surface-border";
+  }
+
+  return "bg-status-success/15 text-status-success border-status-success/30";
+};
+
+const getElectricityHeroTrend = (utility: UtilityIntelligence) => {
+  if (utility.trend.toLowerCase().includes("overnight")) {
+    return "Driven by repeated overnight usage spikes";
+  }
+
+  if (utility.trend.toLowerCase().includes("after-hours")) {
+    return "Driven by repeated overnight usage spikes";
+  }
+
+  return "Driven by repeated overnight usage spikes";
+};
+
+const getElectricityHeroImpact = (utility: UtilityIntelligence) => {
+  const amount = extractRandAmount(utility.costImpact);
+
+  return amount > 0
+    ? `Increasing spend by approximately R${amount} this billing cycle`
+    : utility.costImpact;
+};
+
+const getCauseTitle = (utility: UtilityIntelligence) => {
+  if (utility.trend.toLowerCase().includes("overnight")) {
+    return "Overnight usage spikes are lifting daily consumption";
+  }
+
+  if (utility.trend.toLowerCase().includes("after-hours")) {
+    return "After-hours usage is keeping daily consumption elevated";
+  }
+
+  return utility.trend;
+};
+
+const getCauseDetail = (utility: UtilityIntelligence) => {
+  if (utility.interpretation.toLowerCase().includes("geyser")) {
+    return "A timed load may be running longer than expected overnight.";
+  }
+
+  return "Background loads or appliances may be running longer than expected.";
+};
+
+const UsageTooltip = ({
   active,
   payload,
   label,
 }: {
   active?: boolean;
   payload?: Array<{ value: number; payload: ChartPoint }>;
-  label?: string;
+  label?: number;
 }) => {
-  if (!active || !payload?.length || !label) return null;
+  if (!active || !payload?.length || label === undefined) return null;
 
   return (
-    <div className="bg-surface-overlay border border-surface-border rounded-lg px-3 py-2 text-sm">
-      <p className="text-text-token-primary font-medium">{label}</p>
+    <div className="rounded-lg border border-surface-border bg-surface-overlay px-3 py-2 text-sm">
+      <p className="text-text-token-primary font-medium">Day {label}</p>
       <p className="text-text-token-secondary">{payload[0].value} kWh</p>
-      <p className="text-text-token-secondary">R {payload[0].payload.cost}</p>
+      <p className="text-text-token-secondary">{formatRand(payload[0].payload.cost)}</p>
     </div>
   );
 };
 
+const PeakUsageCallout = ({
+  viewBox,
+}: {
+  viewBox?: {
+    x?: number;
+    y?: number;
+  };
+}) => {
+  const x = viewBox?.x ?? 0;
+  const y = viewBox?.y ?? 0;
+  const boxWidth = 112;
+  const boxHeight = 24;
+  const boxX = x - boxWidth / 2;
+  const boxY = Math.max(8, y - 48);
+  const leaderEndY = y - 8;
+
+  return (
+    <g>
+      <line
+        x1={x}
+        y1={leaderEndY}
+        x2={x}
+        y2={boxY + boxHeight}
+        stroke="rgba(255,255,255,0.35)"
+        strokeWidth="1"
+      />
+      <rect
+        x={boxX}
+        y={boxY}
+        width={boxWidth}
+        height={boxHeight}
+        rx={12}
+        fill="rgba(15,23,42,0.94)"
+        stroke="rgba(255,255,255,0.1)"
+      />
+      <text
+        x={x}
+        y={boxY + 15}
+        textAnchor="middle"
+        fill="rgba(255,255,255,0.82)"
+        fontSize="10"
+      >
+        Peak night usage
+      </text>
+    </g>
+  );
+};
+
 const ResidentialUsage = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
   const selectedUnit = useSelectedUnit();
-  const [mode, setMode] = useState<UsageMode>("this-cycle");
+  const location = useLocation();
   const [optimiseModalOpen, setOptimiseModalOpen] = useState(false);
   const [simulateModalOpen, setSimulateModalOpen] = useState(false);
-  const electricitySectionRef = useRef<HTMLDivElement | null>(null);
-  const utilitySectionRefs = useRef<Record<"water" | "gas", HTMLDivElement | null>>({
-    water: null,
-    gas: null,
-  });
+  const electricityRef = useRef<HTMLDivElement | null>(null);
+  const waterRef = useRef<HTMLDivElement | null>(null);
+  const gasRef = useRef<HTMLDivElement | null>(null);
   const navigationState = (location.state ?? null) as UsageNavigationState | null;
 
-  const currentCycleData: ChartPoint[] = selectedUnit.usage.dailyData.map((point) => ({
-    label: `${point.day} Mar`,
-    kWh: point.kWh,
-    cost: point.cost,
-  }));
-
-  const liveViewData: ChartPoint[] = [
-    { label: "00:00", kWh: 0.8, cost: 2 },
-    { label: "02:00", kWh: 1.4, cost: 3 },
-    { label: "04:00", kWh: 1.3, cost: 3 },
-    { label: "06:00", kWh: 0.9, cost: 2 },
-    { label: "08:00", kWh: 0.6, cost: 1 },
-    { label: "10:00", kWh: 0.5, cost: 1 },
-    { label: "12:00", kWh: 0.7, cost: 2 },
-    { label: "14:00", kWh: 0.6, cost: 1 },
-    { label: "16:00", kWh: 0.8, cost: 2 },
-    { label: "18:00", kWh: 1.0, cost: 2 },
-    { label: "20:00", kWh: 1.1, cost: 2 },
-    { label: "22:00", kWh: 0.9, cost: 2 },
-  ];
-
-  const trendViewData: ChartPoint[] = [
-    { label: "Jan 2026", kWh: 8.8, cost: 558 },
-    { label: "Feb 2026", kWh: 9.6, cost: 573 },
-    { label: "Mar 2026", kWh: 10.4, cost: 625 },
-  ];
-
-  const forecastData: ChartPoint[] = [
-    { label: "Week 1", kWh: 10.1, cost: 142 },
-    { label: "Week 2", kWh: 10.4, cost: 148 },
-    { label: "Week 3", kWh: 10.8, cost: 152 },
-    { label: "Week 4", kWh: 10.2, cost: 144 },
-  ];
-
-  const projectedSpend = parseRandValue(selectedUnit.usage.projectedCycleCost);
-  const optimisationSaving = 58;
-  const optimisedProjectedSpend = projectedSpend - optimisationSaving;
-  const baseBalanceDays = Number(selectedUnit.home.balanceSubtitle.match(/(\d+)/)?.[1] ?? "7");
-  const extendedBalanceDays = baseBalanceDays + 3;
-  const today = new Date();
-  const forecastStart = new Date(today);
-  forecastStart.setDate(today.getDate() + 1);
-  const forecastEnd = new Date(today);
-  forecastEnd.setDate(today.getDate() + 30);
-  const forecastDateRange = `${formatShortDate(forecastStart)} - ${formatShortDate(forecastEnd)}`;
-  const recentTwoWeeks = selectedUnit.usage.dailyData.slice(-14);
-  const recentAverage = recentTwoWeeks.reduce((sum, point) => sum + point.kWh, 0) / recentTwoWeeks.length;
-  const recentVariance = recentTwoWeeks.reduce((sum, point) => sum + Math.abs(point.kWh - recentAverage), 0) / recentTwoWeeks.length;
-  const forecastConfidence = recentVariance <= 1.35
-    ? {
-        value: "High",
-        detail: "Stable pattern detected",
-        trendValue: "14-day pattern",
-      }
-    : {
-        value: "Medium",
-        detail: "Usage variability increasing",
-        trendValue: "14-day pattern",
-      };
-
-  const getUtilityIcon = (utilityType: "electricity" | "water" | "gas") => {
-    if (utilityType === "electricity") {
-      return <Zap className="w-4 h-4 text-status-warning" />;
-    }
-
-    return utilityType === "water"
-      ? <Droplets className="w-4 h-4 text-status-info" />
-      : <Flame className="w-4 h-4 text-text-token-disabled" />;
-  };
-
-  const getUtilityStatusClass = (riskLevel: string) => {
-    if (riskLevel === "Leak Risk") {
-      return "bg-status-critical/15 text-status-critical border-status-critical/30";
-    }
-
-    if (riskLevel === "Risk") {
-      return "bg-status-critical/15 text-status-critical border-status-critical/30";
-    }
-
-    if (riskLevel === "Elevated") {
-      return "bg-status-warning/15 text-status-warning border-status-warning/30";
-    }
-
-    if (riskLevel === "Neutral") {
-      return "bg-surface-base text-text-token-secondary border-surface-border";
-    }
-
-    return "bg-status-success/15 text-status-success border-status-success/30";
-  };
-
-  const modeConfig: Record<UsageMode, ModeConfig> = {
-    "live-view": {
-      chartTitle: "Today's Usage Pattern (Real-Time)",
-      chartLabel: "LIVE ELECTRICITY LOAD (kWh)",
-      xAxisLabel: "Date",
-      yAxisLabel: "kWh per day",
-      data: liveViewData,
-      peakMarker: { label: "02:00", kWh: 1.4, text: "Peak Usage" },
-      aboveNormalRange: { start: "02:00", end: "04:00", label: "Above Normal" },
-      primaryCard: {
-        label: "Estimated Spend Today",
-        value: "R 23",
-        subtitle: "29 Mar 2026 · Slightly above your usual daily pattern",
-        trendValue: "R 3",
-        trendPeriod: "usual day",
-      },
-      comparisonCard: {
-        label: "Night Usage Impact",
-        value: "+ R 6",
-        subtitle: "Most of today's uplift came from the 01:00-04:00 window",
-        trendValue: "31%",
-        trendPeriod: "night load",
-      },
-      insights: [
-        "What happened: usage lifted overnight before settling back into a normal daytime rhythm. Why it matters: repeated night-time uplift quietly chips away at prepaid balance. What action is recommended: use the night-usage plan now and re-check the same window tomorrow. Potential benefit: you can stop avoidable overnight spend before it turns into a recurring weekly drain.",
-        "What happened: today's extra cost is coming from a short overnight burst instead of all-day demand. Why it matters: that usually means the issue is targeted and fixable. What action is recommended: check geyser timing first before changing anything else. Potential benefit: you recover spend without needing to change normal daytime usage.",
-        "What happened: the live pattern is not critical yet, but it matches the same night-time signal seen earlier this week. Why it matters: repeated overnight spikes increase the chance of an unexpected low-balance moment. What action is recommended: lock in the night-usage adjustment and escalate to inspection if it repeats tomorrow. Potential benefit: you reduce short-term risk before it becomes a supply problem.",
-      ],
-    },
-    "this-cycle": {
-      chartTitle: "Electricity Usage – Current Billing Cycle",
-      chartLabel: "DAILY ELECTRICITY (kWh)",
-      xAxisLabel: "Day of cycle",
-      yAxisLabel: "kWh per day",
-      data: currentCycleData,
-      peakMarker: { label: "15 Mar", kWh: 14.1, text: "Peak Usage" },
-      aboveNormalRange: { start: "14 Mar", end: "16 Mar", label: "Above Normal" },
-      primaryCard: {
-        label: "Estimated Monthly Spend",
-        value: selectedUnit.usage.projectedCycleCost,
-        subtitle: "March 2026 Billing Cycle · Based on current usage trend",
-        trendValue: selectedUnit.usage.projectedCycleTrendValue,
-        trendPeriod: "previous billing cycle",
-      },
-      comparisonCard: {
-        label: "vs Previous Billing Cycle",
-        value: selectedUnit.usage.comparisonValue,
-        subtitle: "A few heavier overnight days are driving the increase",
-        trendValue: selectedUnit.usage.comparisonTrendValue,
-        trendPeriod: selectedUnit.usage.comparisonPeriod,
-      },
-      insights: [
-        "What happened: the current billing cycle is running slightly above normal because a few overnight spikes are lifting the total. Why it matters: prepaid balance will fall faster even though daytime use still looks steady. What action is recommended: optimise night usage now, then book a smart inspection if the geyser or another overnight appliance may be running outside its usual times. Potential benefit: acting now lowers the risk of a late-cycle balance squeeze.",
-        "What happened: the cost signal is coming from repeated after-hours uplift rather than one-off heavy days. Why it matters: that kind of pattern often stays hidden until the monthly spend lands higher than expected. What action is recommended: start with a timing adjustment for night heating and monitor the next few days. Potential benefit: you can pull the cycle back toward plan before the overrun becomes locked in.",
-        "What happened: the cycle is still manageable, but the same overnight profile is showing up often enough to need attention. Why it matters: if left alone, it can turn a modest overrun into a low-balance risk near month-end. What action is recommended: run the savings simulation now and schedule inspection if you want the root cause confirmed. Potential benefit: you reduce both current spend and the risk of another surprise top-up.",
-      ],
-    },
-    "trend-view": {
-      chartTitle: "3-Month Usage Trend",
-      chartLabel: "MONTHLY ELECTRICITY TREND",
-      xAxisLabel: "Date",
-      yAxisLabel: "kWh per day",
-      data: trendViewData,
-      peakMarker: { label: "Mar 2026", kWh: 10.4, text: "Peak Usage" },
-      aboveNormalRange: { start: "Feb 2026", end: "Mar 2026", label: "Above Normal" },
-      primaryCard: {
-        label: "Estimated Monthly Spend",
-        value: "R 625",
-        subtitle: "March 2026 Billing Cycle · Highest month in the current trend",
-        trendValue: "+ R 67",
-        trendPeriod: "since Jan 2026",
-      },
-      comparisonCard: {
-        label: "Trend Direction",
-        value: "Moderately Up",
-        subtitle: "The rise looks steady, which points to a recurring timing issue",
-        trendValue: "12%",
-        trendPeriod: "3 months",
-      },
-      insights: [
-        "What happened: usage has been edging upward month by month instead of jumping all at once. Why it matters: that usually means one routine load is running longer each week. What action is recommended: focus on overnight scheduling first, especially the geyser timer or any automatic appliance. Potential benefit: a single timing fix can stop the extra spend from becoming the new normal.",
-        "What happened: the longer-view trend shows a gentle climb rather than a sudden step-change in household demand. Why it matters: that makes the cause easier to isolate while it is still manageable. What action is recommended: keep daytime habits as they are and target the overnight load only. Potential benefit: you reduce waste without disrupting the rest of the home.",
-        "What happened: March is now the highest month in the recent trend. Why it matters: recurring uplift often becomes expensive before it feels obvious day to day. What action is recommended: use the optimisation guidance first, then book a smart inspection if you want the cause confirmed. Potential benefit: early action helps avoid carrying the same overspend into the next cycle.",
-      ],
-    },
-    forecast: {
-      chartTitle: "Projected Usage & Cost (Next 30 Days)",
-      chartLabel: "FORECAST ELECTRICITY (kWh)",
-      xAxisLabel: "Date",
-      yAxisLabel: "kWh per day",
-      data: forecastData,
-      peakMarker: { label: "Week 3", kWh: 10.8, text: "Peak Usage" },
-      aboveNormalRange: { start: "Week 2", end: "Week 3", label: "Above Normal" },
-      primaryCard: {
-        label: `Forecast: ${forecastDateRange}`,
-        value: "R 610",
-        subtitle: "Based on your last 14 days of usage behaviour",
-        trendValue: "R 15",
-        trendPeriod: "current billing cycle",
-      },
-      comparisonCard: {
-        label: "Forecast Confidence",
-        value: forecastConfidence.value,
-        subtitle: `Confidence: ${forecastConfidence.value} (${forecastConfidence.detail})`,
-        trendValue: forecastConfidence.trendValue,
-        trendPeriod: "recent pattern",
-      },
-      insights: [
-        "What happened: the forecast expects usage to stay slightly elevated because the same overnight spikes are likely to repeat. Why it matters: that keeps pressure on prepaid balance without adding useful comfort or convenience. What action is recommended: optimise night usage now because the model shows a clear saving opportunity. Potential benefit: you avoid carrying the same hidden inefficiency into the next 30 days.",
-        "What happened: the next 30 days look fairly stable overall, but the night-time profile is still doing most of the extra work. Why it matters: stable patterns are easier to correct because they usually come from one timer or routine setting. What action is recommended: use the savings simulation, then decide whether to confirm the cause through inspection. Potential benefit: you can act with confidence instead of waiting for the next bill to expose the issue.",
-        "What happened: the forecast is not flagging a major spike, but it is showing repeated low-grade inefficiency. Why it matters: that kind of drift is easy to ignore and expensive to carry month after month. What action is recommended: tighten the night schedule now and escalate only if the live view keeps showing the same 01:00-04:00 uplift. Potential benefit: you reduce waste early without overreacting to a manageable pattern.",
-      ],
-    },
-  };
-
-  const currentMode = modeConfig[mode];
-  const xAxisInterval = mode === "this-cycle" ? 4 : mode === "live-view" ? 1 : 0;
-  const xAxisTickFormatter = (value: string) => {
-    if (mode === "this-cycle") return value.replace(" Mar", "");
-    if (mode === "trend-view") return value.slice(0, 3);
-    return value;
-  };
-  const secondaryUtilityCards = selectedUnit.usage.utilityIntelligence.filter(
-    (utility) => utility.utilityType !== "electricity",
-  );
-
-  const focusUtilitySection = (focusUtility: "electricity" | "water" | "gas") => {
-    const target = focusUtility === "electricity"
-      ? electricitySectionRef.current
-      : utilitySectionRefs.current[focusUtility];
-
-    if (!target) return;
-
-    window.requestAnimationFrame(() => {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+  const utilities = selectedUnit.usage.utilityIntelligence;
+  const electricityUtility = utilities.find((utility) => utility.utilityType === "electricity") ?? utilities[0];
+  const waterUtility = utilities.find((utility) => utility.utilityType === "water") ?? utilities[0];
+  const gasUtility = utilities.find((utility) => utility.utilityType === "gas") ?? utilities[0];
+  const utilityKpis = selectedUnit.home.utilityKpis;
+  const utilitySectionRefs: Record<UtilityType, RefObject<HTMLDivElement | null>> = {
+    electricity: electricityRef,
+    water: waterRef,
+    gas: gasRef,
   };
 
   useEffect(() => {
-    if (!navigationState?.focusUtility) return;
+    const focusUtility = navigationState?.focusUtility;
 
-    focusUtilitySection(navigationState.focusUtility);
+    if (!focusUtility) return;
+
+    const sectionRef = utilitySectionRefs[focusUtility];
+
+    if (!sectionRef?.current) return;
+
+    window.requestAnimationFrame(() => {
+      sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }, [navigationState?.focusUtility]);
+
+  const chartData = selectedUnit.usage.dailyData;
+  const baselineValues = [...chartData]
+    .map((point) => point.kWh)
+    .sort((a, b) => a - b)
+    .slice(0, Math.max(1, Math.ceil(chartData.length * 0.7)));
+  const baseline =
+    baselineValues.reduce((sum, value) => sum + value, 0) / baselineValues.length;
+  const expectedRangeMin = Math.max(0, Number((baseline - 0.8).toFixed(1)));
+  const expectedRangeMax = Number((baseline + 0.8).toFixed(1));
+  const midCycleSpike =
+    [...chartData]
+      .filter((point) => point.day >= 14 && point.day <= 16)
+      .sort((a, b) => b.kWh - a.kWh)[0] ??
+    [...chartData].sort((a, b) => b.kWh - a.kWh)[0];
+  const maxChartValue = Math.max(...chartData.map((point) => point.kWh));
+  const electricityOverrun = extractRandAmount(electricityUtility.costImpact);
+  const gasEstimatedCost = utilityKpis.gas.usageThisMonth * utilityKpis.gas.ratePerUnit;
+  const waterEstimatedCost = utilityKpis.water.usageThisMonth * utilityKpis.water.ratePerUnit;
+  const waterUsageDelta = formatNeutralChange(
+    utilityKpis.water.usageThisMonth,
+    utilityKpis.water.previousMonthUsage,
+  );
+  const gasUsageDelta = formatNeutralChange(
+    utilityKpis.gas.usageThisMonth,
+    utilityKpis.gas.previousMonthUsage,
+  );
+  const overallStatus =
+    electricityUtility.riskLevel === "Elevated" || electricityUtility.riskLevel === "Risk"
+      ? "Elevated"
+      : "Stable";
+  const overallStatusClass =
+    overallStatus === "Elevated"
+      ? "bg-status-warning/15 text-status-warning border-status-warning/30"
+      : "bg-status-success/15 text-status-success border-status-success/30";
+
+  const snapshotCards = [
+    {
+      key: "electricity",
+      icon: getUtilityIcon("electricity"),
+      title: "Electricity",
+      value: `${selectedUnit.home.monthToDateKwh} kWh`,
+      detail: `+${selectedUnit.home.usageTrendValue} vs previous billing cycle`,
+      supporting: selectedUnit.home.monthToDateSpend.replace(" spend for current billing cycle", " current cycle spend"),
+      badgeClassName: getUtilityStatusClass(electricityUtility),
+      badgeLabel: getUtilityStatusLabel(electricityUtility),
+    },
+    {
+      key: "water",
+      icon: getUtilityIcon("water"),
+      title: "Water",
+      value: `${formatWholeNumber(utilityKpis.water.usageThisMonth)} kL used`,
+      detail:
+        waterUtility.riskLevel === "Stable"
+          ? "Stable vs household profile"
+          : `${getUtilityStatusLabel(waterUtility)} vs household profile`,
+      supporting: `${formatRand(waterEstimatedCost)} estimated cost so far`,
+      badgeClassName: getUtilityStatusClass(waterUtility),
+      badgeLabel: getUtilityStatusLabel(waterUtility),
+    },
+    {
+      key: "gas",
+      icon: getUtilityIcon("gas"),
+      title: "Gas",
+      value: utilityKpis.gas.usageThisMonth > 0 ? `${formatWholeNumber(utilityKpis.gas.usageThisMonth)} m³ used` : "No active usage",
+      detail:
+        utilityKpis.gas.usageThisMonth > 0
+          ? `${getUtilityStatusLabel(gasUtility)} vs household profile`
+          : "No cost exposure",
+      supporting:
+        utilityKpis.gas.usageThisMonth > 0
+          ? `${formatRand(gasEstimatedCost)} estimated cost so far`
+          : "No abnormal signal detected",
+      badgeClassName: getUtilityStatusClass(gasUtility),
+      badgeLabel: getUtilityStatusLabel(gasUtility),
+    },
+  ];
+  const waterHasLeakSignal = waterUtility.riskLevel === "Leak Risk" || waterUtility.riskLevel === "Elevated";
+  const gasConnected = utilityKpis.gas.usageThisMonth > 0 && gasUtility.riskLevel !== "Neutral";
+  const waterNarrativeLines = waterHasLeakSignal
+    ? [
+        "Continuous overnight flow is outside expected household behaviour.",
+        "Possible leak pattern detected.",
+        "Water cost exposure may keep increasing if this continues.",
+      ]
+    : [
+        "Flow pattern is within expected household range.",
+        "No continuous overnight flow detected.",
+        "No leak signal is active for this billing cycle.",
+      ];
+  const waterHelperLines = waterHasLeakSignal
+    ? [
+        "Continuous low-level flow is sitting outside expected household behaviour.",
+        "This pattern is consistent with possible leak activity.",
+      ]
+    : [
+        "Water is tracking within expected household flow range.",
+        "No continuous overnight flow is showing.",
+      ];
+  const gasNarrativeLines = gasConnected
+    ? [
+        "Gas usage is aligned with normal cooking and heating demand.",
+        `${formatRand(gasEstimatedCost)} is the current gas cost contribution for this billing cycle.`,
+        "No abnormal gas signal is showing.",
+      ]
+    : [
+        "No active gas connection is present for this home.",
+        "No gas cost exposure is present this billing cycle.",
+        "No gas-related anomaly is showing.",
+      ];
+  const gasEventRows = gasConnected
+    ? [
+        { label: "Usage this billing cycle", value: `${formatWholeNumber(utilityKpis.gas.usageThisMonth)} m³` },
+        { label: "Cost contribution", value: formatRand(gasEstimatedCost) },
+        { label: "Signal state", value: "No abnormal signal detected" },
+      ]
+    : [
+        { label: "Connection", value: "No active gas connection" },
+        { label: "Cost exposure", value: "No cost exposure this billing cycle" },
+        { label: "Signal state", value: "No gas-related anomaly detected" },
+      ];
+
+  const insightSections = [
+    {
+      title: "WHAT HAPPENED",
+      detail: "Usage is slightly above normal due to repeated overnight spikes.",
+    },
+    {
+      title: "WHY IT MATTERS",
+      detail: "This pattern increases projected spend and reduces prepaid balance faster than expected.",
+    },
+    {
+      title: "BEST NEXT ACTION",
+      detail: "Optimise night usage or simulate savings before acting.",
+    },
+  ];
 
   const handleOptimiseNightUsage = () => {
     setOptimiseModalOpen(true);
-  };
-
-  const handleScheduleInspection = () => {
-    navigate("/residential/support", {
-      state: {
-        openNewQuery: true,
-        unitContext: selectedUnit.displayName,
-        category: "Inspection Request",
-        description: "Issue: Night usage anomaly. Request smart inspection for elevated overnight usage and possible geyser timing issue.",
-      },
-    });
-  };
-
-  const handleUtilityAction = (action?: {
-    actionType?: "topup" | "optimise" | "support" | "view-electricity" | "view-water" | "view-gas";
-    supportAction?: {
-      category: string;
-      issueType?: string;
-      description: string;
-    };
-  }) => {
-    if (!action?.actionType) return;
-
-    if (action.actionType === "topup") {
-      toast.info("Top up is available from the Home screen.");
-      return;
-    }
-
-    if (action.actionType === "optimise") {
-      setOptimiseModalOpen(true);
-      return;
-    }
-
-    if (action.actionType === "view-electricity") {
-      focusUtilitySection("electricity");
-      return;
-    }
-
-    if (action.actionType === "view-water") {
-      focusUtilitySection("water");
-      return;
-    }
-
-    if (action.actionType === "view-gas") {
-      focusUtilitySection("gas");
-      return;
-    }
-
-    handleSupportAction(action.supportAction);
-  };
-
-  const handleSupportAction = (supportAction?: {
-    category: string;
-    issueType?: string;
-    description: string;
-  }) => {
-    if (!supportAction) return;
-
-    navigate("/residential/support", {
-      state: {
-        openNewQuery: true,
-        unitContext: selectedUnit.displayName,
-        category: supportAction.category,
-        issueType: supportAction.issueType,
-        description: supportAction.description,
-      },
-    });
   };
 
   const handleSimulateSavings = () => {
     setSimulateModalOpen(true);
   };
 
-  const handleApplyOptimisation = () => {
+  const applyNightOptimisation = () => {
     setOptimiseModalOpen(false);
-    toast.success("Night-usage optimisation plan prepared for this unit.");
+    toast.success("Night usage optimisation prepared");
   };
 
-  const handleKeepSavingsScenario = () => {
+  const keepSavingsScenario = () => {
     setSimulateModalOpen(false);
-    toast.success("Savings scenario saved for review.");
+    toast.success("Savings scenario prepared");
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-heading">Usage</h1>
-        <Select value={mode} onValueChange={(value) => setMode(value as UsageMode)}>
-          <SelectTrigger className="w-36 bg-surface-raised border-surface-border text-sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="bg-surface-overlay border-surface-border">
-            <SelectItem value="live-view">Live View</SelectItem>
-            <SelectItem value="this-cycle">Current Billing Cycle</SelectItem>
-            <SelectItem value="trend-view">Trend View</SelectItem>
-            <SelectItem value="forecast">Forecast</SelectItem>
-          </SelectContent>
-        </Select>
+    <div className="mx-auto w-full max-w-md px-4 pb-8">
+      <div className="w-full space-y-2">
+        <h1 className="text-heading">Usage Overview</h1>
+        <p className="text-micro text-text-token-disabled">{BILLING_CYCLE_LABEL}</p>
       </div>
 
-      {/* Chart */}
-      <div ref={electricitySectionRef}>
-        <Card className="p-4 bg-surface-raised border-surface-border">
-        <p className="text-micro text-text-token-disabled mb-3">{currentMode.chartLabel}</p>
-        <p className="text-body text-text-token-primary mb-3">{currentMode.chartTitle}</p>
-        <div className="h-48">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={currentMode.data} margin={{ top: 20, right: 12, left: 4, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 12% 24%)" />
-              <XAxis
-                dataKey="label"
-                interval={xAxisInterval}
-                minTickGap={12}
-                stroke="hsl(215 14% 62%)"
-                tick={{ fontSize: 10 }}
-                tickFormatter={xAxisTickFormatter}
-                label={{ value: currentMode.xAxisLabel, position: "insideBottom", offset: -8, fill: "hsl(215 14% 62%)", fontSize: 10 }}
-              />
-              <YAxis
-                stroke="hsl(215 14% 62%)"
-                tick={{ fontSize: 10 }}
-                width={34}
-                label={{ value: currentMode.yAxisLabel, angle: -90, position: "insideLeft", fill: "hsl(215 14% 62%)", fontSize: 10 }}
-              />
-              <RTooltip content={<CustomTooltip />} />
-              {currentMode.aboveNormalRange && (
-                <ReferenceArea
-                  x1={currentMode.aboveNormalRange.start}
-                  x2={currentMode.aboveNormalRange.end}
-                  fill="hsl(225 75% 55%)"
-                  fillOpacity={0.08}
-                  label={{ value: currentMode.aboveNormalRange.label, position: "insideTop", fill: "hsl(215 14% 62%)", fontSize: 10 }}
-                />
-              )}
-              <ReferenceDot
-                x={currentMode.peakMarker.label}
-                y={currentMode.peakMarker.kWh}
-                r={4}
-                fill="hsl(225 75% 55%)"
-                stroke="hsl(225 75% 55%)"
-                label={{ value: currentMode.peakMarker.text, position: "top", fill: "hsl(215 14% 62%)", fontSize: 10 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="kWh"
-                stroke="hsl(225 75% 55%)"
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 4, fill: "hsl(225 75% 55%)" }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="mt-6 w-full" ref={electricityRef}>
+        <Card className="border-surface-border bg-surface-raised p-card-pad">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5">{getUtilityIcon("electricity")}</div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <p className="text-base font-medium text-text-token-primary">Electricity usage is above normal</p>
+                <Badge className={`${overallStatusClass} text-[0.6rem] px-1.5 py-0`}>
+                  {overallStatus}
+                </Badge>
+              </div>
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <p className="text-xs text-white/40">SIGNAL</p>
+                  <p className={bodyTextClassName}>{selectedUnit.home.monthToDateKwh} kWh used over 18 days</p>
+                </div>
+                <div className="flex gap-2">
+                  <p className="text-xs text-white/40">CAUSE</p>
+                  <p className={bodyTextClassName}>{getElectricityHeroTrend(electricityUtility)}</p>
+                </div>
+                <div className="flex gap-2">
+                  <p className="text-xs text-white/40">IMPACT</p>
+                  <p className={bodyTextClassName}>{getElectricityHeroImpact(electricityUtility)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
         </Card>
       </div>
 
-      {/* KPIs */}
-      <KPICard
-        label={currentMode.primaryCard.label}
-        value={currentMode.primaryCard.value}
-        subtitle={currentMode.primaryCard.subtitle}
-        trendDirection="up"
-        trendValue={currentMode.primaryCard.trendValue}
-        trendPeriod={currentMode.primaryCard.trendPeriod}
-      />
+      <div className="mt-6 w-full space-y-4">
+        <p className={sectionLabelClassName}>ELECTRICITY PATTERN</p>
+        <Card className="border-surface-border bg-surface-raised p-card-pad">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-amber-400" />
+              <p className="text-base font-medium text-text-token-primary">Daily electricity usage</p>
+            </div>
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chartData} margin={{ top: 22, right: 12, left: 0, bottom: 18 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(220 12% 24%)" />
+                  <XAxis
+                    dataKey="day"
+                    interval={4}
+                    stroke="hsl(215 14% 62%)"
+                    tick={{ fontSize: 10 }}
+                    label={{
+                      value: "Day of billing cycle",
+                      position: "insideBottom",
+                      offset: -8,
+                      fill: "hsl(215 14% 62%)",
+                      fontSize: 10,
+                    }}
+                  />
+                  <YAxis
+                    stroke="hsl(215 14% 62%)"
+                    tick={{ fontSize: 10 }}
+                    width={34}
+                    domain={[0, Math.ceil(maxChartValue + 2)]}
+                    label={{
+                      value: "kWh per day",
+                      angle: -90,
+                      position: "insideLeft",
+                      fill: "hsl(215 14% 62%)",
+                      fontSize: 10,
+                    }}
+                  />
+                  <RechartsTooltip content={<UsageTooltip />} />
+                  <ReferenceArea
+                    x1={1}
+                    x2={30}
+                    y1={expectedRangeMin}
+                    y2={expectedRangeMax}
+                    fill="hsl(215 14% 62%)"
+                    fillOpacity={0.05}
+                  />
+                  <ReferenceLine
+                    y={Number(baseline.toFixed(1))}
+                    stroke="hsl(215 14% 62%)"
+                    strokeDasharray="4 4"
+                    strokeOpacity={0.45}
+                  />
+                  <ReferenceDot
+                    x={midCycleSpike.day}
+                    y={midCycleSpike.kWh}
+                    r={4}
+                    fill="hsl(42 96% 56%)"
+                    stroke="hsl(42 96% 56%)"
+                    label={<PeakUsageCallout />}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="kWh"
+                    stroke="hsl(42 96% 56%)"
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 4, fill: "hsl(42 96% 56%)" }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <p className={bodyTextClassName}>Night usage is tracking above your normal household pattern</p>
+          </div>
+        </Card>
+      </div>
 
-      <KPICard
-        label={currentMode.comparisonCard.label}
-        value={currentMode.comparisonCard.value}
-        subtitle={currentMode.comparisonCard.subtitle}
-        trendDirection="up"
-        trendValue={currentMode.comparisonCard.trendValue}
-        trendPeriod={currentMode.comparisonCard.trendPeriod}
-      />
-
-      {secondaryUtilityCards.map((utility) => (
-        <div
-          key={utility.utilityType}
-          ref={(node) => {
-            utilitySectionRefs.current[utility.utilityType as "water" | "gas"] = node;
-          }}
-        >
-          <Card className="p-card-pad bg-surface-raised border-surface-border">
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5">{getUtilityIcon(utility.utilityType)}</div>
-              <div className="min-w-0 flex-1">
-                <p className="text-micro text-text-token-disabled">{utility.sectionTitle}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <p className="text-subhead text-text-token-primary">{utility.label}</p>
-                  <Badge className={`${getUtilityStatusClass(utility.riskLevel)} text-[0.6rem] px-1.5 py-0`}>
-                    {utility.riskLevel}
-                  </Badge>
+      <div className="mt-6 w-full space-y-4">
+        <p className={sectionLabelClassName}>UTILITY SNAPSHOT</p>
+        <div className="space-y-3">
+          {snapshotCards.map((card) => (
+            <Card
+              key={card.key}
+              className="border-surface-border bg-surface-raised p-card-pad"
+            >
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5">{card.icon}</div>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <p className={`text-base font-medium ${getUtilityAccentClass(card.key as UtilityType)}`}>
+                      {card.title}
+                    </p>
+                    <Badge className={`${card.badgeClassName} text-[0.6rem] px-1.5 py-0`}>
+                      {card.badgeLabel}
+                    </Badge>
+                  </div>
+                  <p className="text-base font-medium text-text-token-primary">{card.value}</p>
+                  <p className={bodyTextClassName}>{card.detail}</p>
+                  <p className={bodyTextClassName}>{card.supporting}</p>
                 </div>
-                <p className="text-small text-text-token-secondary mt-2">{getUtilityContextText(utility)}</p>
-                <p className="text-small text-text-token-secondary mt-0.5">{utility.trend}</p>
-                <p className="text-small text-text-token-primary mt-1">{utility.interpretation}</p>
-                <p className="text-small text-text-token-disabled mt-0.5">{utility.costImpact}</p>
-                {utility.actionLabel && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="mt-3"
-                    onClick={() => handleUtilityAction({
-                      actionType: utility.actionType,
-                      supportAction: utility.supportAction,
-                    })}
-                  >
-                    {utility.actionLabel}
-                  </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 w-full space-y-4" ref={waterRef}>
+        <p className={sectionLabelClassName}>WATER INTELLIGENCE</p>
+        <Card className="border-surface-border bg-surface-raised p-card-pad">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5">{getUtilityIcon("water")}</div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <p className={`text-base font-medium ${getUtilityAccentClass("water")}`}>Water</p>
+                <Badge className={`${getUtilityStatusClass(waterUtility)} text-[0.6rem] px-1.5 py-0`}>
+                  {getUtilityStatusLabel(waterUtility)}
+                </Badge>
+              </div>
+              <p className={bodyTextClassName}>
+                {formatWholeNumber(utilityKpis.water.usageThisMonth)} kL used · {formatRand(waterEstimatedCost)} cost so far
+              </p>
+              {waterNarrativeLines.map((line) => (
+                <p key={line} className={bodyTextClassName}>{line}</p>
+              ))}
+            </div>
+          </div>
+        </Card>
+        <Card className="border-surface-border bg-surface-raised p-card-pad">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Droplets className="h-4 w-4 text-sky-400" />
+                <p className="text-base font-medium text-text-token-primary">Water flow pattern</p>
+              </div>
+              <p className="text-xs text-white/40">{waterUsageDelta}</p>
+            </div>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/40">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-sky-400/80" />
+                  <span>Actual flow</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-white/10 bg-white/25" />
+                  <span>Expected range</span>
+                </div>
+                {waterHasLeakSignal && (
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" />
+                    <span>Anomaly zone</span>
+                  </div>
                 )}
               </div>
+              <div className="rounded-xl border border-surface-border bg-surface-base p-3">
+                <div className="grid grid-cols-[56px_1fr] gap-3">
+                  <div className="flex h-28 flex-col justify-between py-1 text-[10px] text-white/35">
+                    <span>Higher flow</span>
+                    <span>Expected</span>
+                    <span>Lower flow</span>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-28 overflow-hidden rounded-lg">
+                      <svg viewBox="0 0 320 112" className="h-full w-full">
+                        <rect x="12" y="38" width="296" height="24" rx="12" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.12)" />
+                        <line x1="12" y1="50" x2="308" y2="50" stroke="rgba(255,255,255,0.38)" strokeDasharray="4 4" />
+                        {waterHasLeakSignal && (
+                          <>
+                            <rect
+                              x="194"
+                              y="20"
+                              width="102"
+                              height="52"
+                              rx="14"
+                              fill="rgba(239,68,68,0.14)"
+                              stroke="rgba(248,113,113,0.35)"
+                              strokeDasharray="4 4"
+                            />
+                            <line
+                              x1="246"
+                              y1="22"
+                              x2="246"
+                              y2="14"
+                              stroke="rgba(248,113,113,0.5)"
+                              strokeWidth="1"
+                            />
+                            <g transform="translate(206 0)">
+                              <rect width="80" height="16" rx="8" fill="rgba(127,29,29,0.88)" />
+                              <text x="40" y="11" fill="rgba(254,226,226,0.95)" fontSize="9" textAnchor="middle">
+                                Anomaly zone
+                              </text>
+                            </g>
+                          </>
+                        )}
+                        <path
+                          d={
+                            waterHasLeakSignal
+                              ? "M16 54 C44 52, 68 52, 92 51 S134 50, 164 49 S210 45, 236 39 S278 34, 304 34"
+                              : "M16 50 C40 49, 68 51, 92 50 S134 48, 164 49 S214 51, 244 50 S286 49, 304 50"
+                          }
+                          fill="none"
+                          stroke="rgba(56,189,248,0.95)"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-white/35">
+                      <span>Day 1</span>
+                      <span>Days in billing cycle</span>
+                      <span>Day 30</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </Card>
-        </div>
-      ))}
+            <div className="space-y-1">
+              {waterHelperLines.map((line) => (
+                <p key={line} className={bodyTextClassName}>{line}</p>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </div>
 
-      {/* Insight */}
-      <InsightCard
-        title="AI Usage Insight"
-        narratives={currentMode.insights}
-        regenerateLabel="Re-analyse Usage"
-        actionsLabel="RECOMMENDED ACTIONS"
-        suggestedActions={[
-          { label: "Optimise Night Usage", onClick: handleOptimiseNightUsage },
-          { label: "Schedule Smart Inspection", onClick: handleScheduleInspection },
-          { label: "Simulate Savings", onClick: handleSimulateSavings },
-        ]}
-      />
+      <div className="mt-6 w-full space-y-4" ref={gasRef}>
+        <p className={sectionLabelClassName}>GAS INTELLIGENCE</p>
+        <Card className="border-surface-border bg-surface-raised p-card-pad">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5">{getUtilityIcon("gas")}</div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <p className={`text-base font-medium ${getUtilityAccentClass("gas")}`}>Gas</p>
+                <Badge className={`${getUtilityStatusClass(gasUtility)} text-[0.6rem] px-1.5 py-0`}>
+                  {getUtilityStatusLabel(gasUtility)}
+                </Badge>
+              </div>
+              {gasNarrativeLines.map((line) => (
+                <p key={line} className={bodyTextClassName}>{line}</p>
+              ))}
+            </div>
+          </div>
+        </Card>
+        <Card className="border-surface-border bg-surface-raised p-card-pad">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Flame className="h-4 w-4 text-slate-300" />
+                <p className="text-base font-medium text-text-token-primary">Gas event view</p>
+              </div>
+              <p className="text-xs text-white/40">{gasUsageDelta}</p>
+            </div>
+            <div className="space-y-3">
+              {gasEventRows.map((row) => (
+                <div
+                  key={row.label}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-xl border border-surface-border bg-surface-base px-3 py-2.5"
+                >
+                  <p className="min-w-0 text-xs text-white/40">{row.label}</p>
+                  <p className="min-w-0 text-right text-sm text-white/70">{row.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-6 w-full space-y-4">
+        <p className={sectionLabelClassName}>PRIMARY USAGE DRIVER</p>
+        <Card className="border-surface-border bg-surface-raised p-card-pad scroll-mt-20">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5">{getUtilityIcon("electricity")}</div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className={`text-base font-medium ${getUtilityAccentClass("electricity")}`}>Electricity</p>
+              <p className={bodyTextClassName}>{getCauseTitle(electricityUtility)}</p>
+              <p className={bodyTextClassName}>{getCauseDetail(electricityUtility)}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div className="mt-6 w-full">
+        <InsightCard
+          title="AI Usage Insight"
+          narratives={["Usage interpretation for the current billing cycle."]}
+          sections={insightSections}
+          regenerateLabel="Re-analyse Usage"
+          className="w-full rounded-2xl border border-blue-400/20 bg-gradient-to-b from-blue-500/[0.08] to-transparent shadow-[0_0_20px_rgba(59,130,246,0.15)]"
+          paddingClassName="p-5"
+        />
+      </div>
+
+      <div className="mt-6 w-full space-y-4">
+        <p className={sectionLabelClassName}>ACTIONS</p>
+        <div className="flex flex-col gap-2">
+          <Button variant="outline" size="sm" className="w-full justify-start" onClick={handleOptimiseNightUsage}>
+            Optimise Night Usage
+          </Button>
+          <Button variant="outline" size="sm" className="w-full justify-start" onClick={handleSimulateSavings}>
+            Simulate Savings
+          </Button>
+        </div>
+      </div>
 
       <Dialog open={optimiseModalOpen} onOpenChange={setOptimiseModalOpen}>
-        <DialogContent className="bg-surface-raised border-surface-border">
+        <DialogContent className="border-surface-border bg-surface-raised">
           <DialogHeader>
             <DialogTitle className="text-heading text-text-token-primary">Optimise Night Usage</DialogTitle>
             <DialogDescription className="text-small text-text-token-secondary">
-              Recommended adjustment for {selectedUnit.displayName}
+              Focus on the overnight load that is lifting spend for {selectedUnit.unitLabel}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="rounded-xl border border-surface-border bg-surface-base p-4">
-              <p className="text-micro text-text-token-disabled">DETECTED ISSUE</p>
-              <p className="mt-1 text-body text-text-token-primary">Night usage is staying elevated between 01:00 and 04:00.</p>
+              <p className="text-xs text-white/40">CURRENT ISSUE</p>
+              <p className="mt-1 text-sm text-white/70">Overnight usage spikes</p>
             </div>
             <div className="rounded-xl border border-surface-border bg-surface-base p-4">
-              <p className="text-micro text-text-token-disabled">SUGGESTED FIX</p>
-              <p className="mt-1 text-body text-text-token-primary">Move geyser heating to an early-evening window and reduce overnight reheating.</p>
+              <p className="text-xs text-white/40">LIKELY CAUSE</p>
+              <p className="mt-1 text-sm text-white/70">Background loads or appliances running longer</p>
             </div>
             <div className="rounded-xl border border-surface-border bg-surface-base p-4">
-              <p className="text-micro text-text-token-disabled">ESTIMATED SAVING</p>
-              <p className="mt-1 text-subhead text-text-token-primary">R {optimisationSaving} / month</p>
+              <p className="text-xs text-white/40">EXPECTED BENEFIT</p>
+              <p className="mt-1 text-sm text-white/70">Reduce ±{formatRand(electricityOverrun).replace("R ", "R")} this billing cycle</p>
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full" onClick={handleApplyOptimisation}>
-              Apply This Plan
+            <Button className="w-full" onClick={applyNightOptimisation}>
+              Apply Optimisation
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={simulateModalOpen} onOpenChange={setSimulateModalOpen}>
-        <DialogContent className="bg-surface-raised border-surface-border">
+        <DialogContent className="border-surface-border bg-surface-raised">
           <DialogHeader>
             <DialogTitle className="text-heading text-text-token-primary">Simulate Savings</DialogTitle>
             <DialogDescription className="text-small text-text-token-secondary">
-              Estimated impact if night usage is tightened for the next cycle
+              Estimate the impact of reducing the overnight electricity signal.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="rounded-xl border border-surface-border bg-surface-base p-4">
-              <p className="text-micro text-text-token-disabled">NEW PROJECTED BILL</p>
-              <p className="mt-1 text-subhead text-text-token-primary">R {optimisedProjectedSpend}</p>
+              <p className="text-xs text-white/40">CURRENT VARIANCE</p>
+              <p className="mt-1 text-sm text-white/70">+{formatRand(electricityOverrun).replace("R ", "R")} vs expected cycle</p>
             </div>
             <div className="rounded-xl border border-surface-border bg-surface-base p-4">
-              <p className="text-micro text-text-token-disabled">MONTHLY SAVING</p>
-              <p className="mt-1 text-subhead text-text-token-primary">R {optimisationSaving}</p>
-            </div>
-            <div className="rounded-xl border border-surface-border bg-surface-base p-4">
-              <p className="text-micro text-text-token-disabled">EXTENDED BALANCE DAYS</p>
-              <p className="mt-1 text-body text-text-token-primary">About {extendedBalanceDays} days remaining instead of {baseBalanceDays}</p>
+              <p className="text-xs text-white/40">POTENTIAL RESULT</p>
+              <p className="mt-1 text-sm text-white/70">
+                Recover ±{formatRand(electricityOverrun).replace("R ", "R")} if night usage is reduced.
+              </p>
             </div>
           </div>
           <DialogFooter>
-            <Button className="w-full" onClick={handleKeepSavingsScenario}>
+            <Button className="w-full" onClick={keepSavingsScenario}>
               Keep This Scenario
             </Button>
           </DialogFooter>
