@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CartesianGrid,
   Line,
@@ -14,7 +14,8 @@ import {
 } from "recharts";
 import { Droplets, Flame, TrendingUp, Zap } from "lucide-react";
 import { toast } from "sonner";
-import InsightCard from "@/components/InsightCard";
+import ResidentialInsightTimeline from "@/components/ResidentialInsightTimeline";
+import ResidentialNarrativeSummary from "@/components/ResidentialNarrativeSummary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { getResidentialCrossPageIntelligence } from "@/lib/residential/intelligence";
 import { useSelectedUnit, type ResidentialSelectedUnit } from "@/lib/residential/selectedUnit";
 
 type UtilityIntelligence = ResidentialSelectedUnit["usage"]["utilityIntelligence"][number];
@@ -236,6 +238,8 @@ const PeakUsageCallout = ({
 const ResidentialUsage = () => {
   const selectedUnit = useSelectedUnit();
   const location = useLocation();
+  const navigate = useNavigate();
+  const sharedIntelligence = getResidentialCrossPageIntelligence(selectedUnit.id);
   const [optimiseModalOpen, setOptimiseModalOpen] = useState(false);
   const [simulateModalOpen, setSimulateModalOpen] = useState(false);
   const electricityRef = useRef<HTMLDivElement | null>(null);
@@ -389,21 +393,6 @@ const ResidentialUsage = () => {
         { label: "Signal state", value: "No gas-related anomaly detected" },
       ];
 
-  const insightSections = [
-    {
-      title: "WHAT HAPPENED",
-      detail: "Usage is slightly above normal due to repeated overnight spikes.",
-    },
-    {
-      title: "WHY IT MATTERS",
-      detail: "This pattern increases projected spend and reduces prepaid balance faster than expected.",
-    },
-    {
-      title: "BEST NEXT ACTION",
-      detail: "Optimise night usage or simulate savings before acting.",
-    },
-  ];
-
   const handleOptimiseNightUsage = () => {
     setOptimiseModalOpen(true);
   };
@@ -420,6 +409,14 @@ const ResidentialUsage = () => {
   const keepSavingsScenario = () => {
     setSimulateModalOpen(false);
     toast.success("Savings scenario prepared");
+  };
+
+  const handleViewBillImpact = () => {
+    navigate("/residential/bills");
+  };
+
+  const handleReanalyseUsage = () => {
+    toast.success("Usage intelligence refreshed");
   };
 
   return (
@@ -454,6 +451,13 @@ const ResidentialUsage = () => {
                   <p className={bodyTextClassName}>{getElectricityHeroImpact(electricityUtility)}</p>
                 </div>
               </div>
+              <button
+                type="button"
+                className="text-left text-xs font-medium text-accent-brand/80 transition-colors hover:text-white"
+                onClick={handleViewBillImpact}
+              >
+                Impact on your bill -&gt;
+              </button>
             </div>
           </div>
         </Card>
@@ -740,13 +744,18 @@ const ResidentialUsage = () => {
       </div>
 
       <div className="mt-6 w-full">
-        <InsightCard
+        <ResidentialNarrativeSummary
           title="AI Usage Insight"
-          narratives={["Usage interpretation for the current billing cycle."]}
-          sections={insightSections}
-          regenerateLabel="Re-analyse Usage"
-          className="w-full rounded-2xl border border-blue-400/20 bg-gradient-to-b from-blue-500/[0.08] to-transparent shadow-[0_0_20px_rgba(59,130,246,0.15)]"
-          paddingClassName="p-5"
+          narrative={sharedIntelligence.narratives.usage}
+          actionLabel="Re-analyse Usage"
+          onAction={handleReanalyseUsage}
+        />
+      </div>
+
+      <div className="mt-6 w-full">
+        <ResidentialInsightTimeline
+          title="Platform Timeline"
+          events={sharedIntelligence.events}
         />
       </div>
 

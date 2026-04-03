@@ -18,21 +18,27 @@ type Meter = ResidentialSelectedUnit["meters"][number];
 type UtilityIntelligence = ResidentialSelectedUnit["usage"]["utilityIntelligence"][number];
 type UtilityType = UtilityIntelligence["utilityType"];
 type MeterStateLabel = "Stable" | "Elevated" | "Issue" | "Leak Risk" | "Not connected";
+type StructuredRow = {
+  label: string;
+  value: string;
+};
 type InventoryCardDetails = {
   status: MeterStateLabel;
   meterLabel: string;
-  lines: string[];
+  rows: StructuredRow[];
 };
 type ConfidenceTone = "high" | "medium" | "issue" | "neutral";
 type ConfidenceRow = {
   label: string;
-  detail: string;
+  confidence: string;
+  supporting: string;
   tone: ConfidenceTone;
   widthClassName: string;
 };
 
 const sectionLabelClassName = "text-[0.7rem] uppercase tracking-[0.18em] text-white/45";
 const bodyTextClassName = "text-sm text-white/70";
+const rowValueClassName = "text-sm text-text-token-primary";
 
 const formatWholeNumber = (value: number) =>
   Number.isInteger(value) ? value.toString() : value.toFixed(1);
@@ -91,13 +97,13 @@ const InventoryCard = ({
   title,
   status,
   meterLabel,
-  lines,
+  rows,
 }: {
   utilityType: UtilityType;
   title: string;
   status: MeterStateLabel;
   meterLabel: string;
-  lines: string[];
+  rows: StructuredRow[];
 }) => (
   <Card className="border-surface-border bg-surface-raised p-card-pad">
     <div className="flex items-start gap-3">
@@ -110,9 +116,14 @@ const InventoryCard = ({
           </Badge>
         </div>
         <p className={bodyTextClassName}>{meterLabel}</p>
-        {lines.map((line) => (
-          <p key={line} className={bodyTextClassName}>{line}</p>
-        ))}
+        <div className="space-y-2">
+          {rows.map((row) => (
+            <div key={row.label} className="flex items-start gap-2">
+              <p className="text-xs text-white/40 shrink-0">{row.label}</p>
+              <p className={rowValueClassName}>{row.value}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   </Card>
@@ -132,9 +143,11 @@ const IntelligenceCard = ({
       <div className="mt-0.5">{getUtilityIcon(utilityType)}</div>
       <div className="min-w-0 flex-1 space-y-2">
         <p className={`text-base font-medium ${getUtilityAccentClass(utilityType)}`}>{title}</p>
-        {lines.map((line) => (
-          <p key={line} className={bodyTextClassName}>{line}</p>
-        ))}
+        <div className="space-y-2">
+          {lines.map((line) => (
+            <p key={line} className={bodyTextClassName}>{line}</p>
+          ))}
+        </div>
       </div>
     </div>
   </Card>
@@ -191,36 +204,56 @@ const ResidentialMeters = () => {
         ? "Issue"
         : "Stable";
 
-  const overviewSentence =
-    waterMeter.status === "offline"
-      ? "Water meter signal is inconsistent and may need attention."
-      : electricityMeter.stale
-        ? "Electricity meter reads show minor gaps and should be watched."
-        : "All primary meters are reporting normally.";
-
-  const overviewLines = [
-    waterMeter.status === "offline"
-      ? `Last successful electricity${gasConnected ? " and gas" : ""} reads are current; water was last confirmed ${waterMeter.lastRead.toLowerCase()}.`
-      : `Last successful readings were received within the last ${latestActiveWindow} hours across active meters.`,
-    waterMeter.status === "offline"
-      ? "Read confidence is moderate while the water signal is being checked."
-      : electricityMeter.stale
-        ? "Read confidence remains good, with only minor timing gaps on electricity."
-        : "Read confidence is high based on continuous reads across active meters.",
-    waterUtility.riskLevel === "Leak Risk"
-      ? "Flagged issue: recent water reads support a sustained overnight flow pattern."
-      : electricityMeter.stale
-        ? "Flagged issue: minor electricity read gaps are visible in recent intervals."
-        : "",
-  ].filter(Boolean);
+  const overviewRows: StructuredRow[] = [
+    {
+      label: "Status",
+      value:
+        waterMeter.status === "offline"
+          ? "Water meter signal is inconsistent and may need attention."
+          : electricityMeter.stale
+            ? "Electricity meter reads show minor gaps and should be watched."
+            : "All active meters are reporting normally.",
+    },
+    {
+      label: "Confidence",
+      value:
+        waterMeter.status === "offline"
+          ? "Read confidence is reduced while the water signal is being checked."
+          : electricityMeter.stale
+            ? "Read confidence remains good across active meters."
+            : gasConnected
+              ? "High read confidence across active utilities."
+              : "High read confidence across electricity and water.",
+    },
+    {
+      label: "Attention",
+      value:
+        waterUtility.riskLevel === "Leak Risk"
+          ? "Water meter reads support a sustained overnight flow pattern."
+          : electricityMeter.stale
+            ? "Minor electricity read gaps should be reviewed."
+            : "No immediate metering issues detected.",
+    },
+  ];
 
   const electricityInventory: InventoryCardDetails = {
     status: electricityStatus,
     meterLabel: `Smart meter connected • ${electricityMeter.meterId}${electricityMeter.stsVersion ? ` • ${electricityMeter.stsVersion}` : ""}`,
-    lines: [
-      `Last read ${electricityMeter.lastRead.toLowerCase()}`,
-      electricityMeter.status === "offline" ? "Partial estimation" : "Actual reads active",
-      electricityMeter.stale ? "Minor gaps detected" : electricityMeter.status === "offline" ? "Signal inconsistent" : "Signal stable",
+    rows: [
+      { label: "Last read:", value: electricityMeter.lastRead },
+      {
+        label: "Read type:",
+        value: electricityMeter.status === "offline" ? "Partial estimation" : "Actual reads active",
+      },
+      {
+        label: "Signal:",
+        value:
+          electricityMeter.stale
+            ? "Minor gaps detected"
+            : electricityMeter.status === "offline"
+              ? "Inconsistent"
+              : "Stable",
+      },
     ],
   };
 
@@ -230,38 +263,43 @@ const ResidentialMeters = () => {
       waterMeter.status === "offline"
         ? `Water meter signal inconsistent • ${waterMeter.meterId}`
         : `Water meter connected • ${waterMeter.meterId}`,
-    lines:
+    rows:
       waterUtility.riskLevel === "Leak Risk"
         ? [
-            `${formatWholeNumber(waterUsage)} kL tracked this cycle`,
-            "Continuous low-level flow detected overnight",
-            waterMeter.status === "offline"
-              ? "Recent reads support the signal, but clarity needs follow-up"
-              : "Signal clarity supports the overnight anomaly",
+            { label: "Usage tracked:", value: `${formatWholeNumber(waterUsage)} kL this cycle` },
+            {
+              label: "Read type:",
+              value: waterMeter.status === "offline" ? "Signal needs review" : "Continuous intervals",
+            },
+            { label: "Signal:", value: "Continuous low-level flow detected overnight" },
           ]
         : [
-            `${formatWholeNumber(waterUsage)} kL tracked this cycle`,
-            "Continuous read intervals confirmed",
-            waterMeter.status === "offline" ? "Signal needs attention" : "Signal stable",
+            { label: "Usage tracked:", value: `${formatWholeNumber(waterUsage)} kL this cycle` },
+            { label: "Read type:", value: "Continuous intervals" },
+            { label: "Signal:", value: waterMeter.status === "offline" ? "Needs attention" : "Stable" },
           ],
   };
 
   const gasInventory: InventoryCardDetails = gasStatus === "Not connected"
     ? {
         status: "Not connected",
-        meterLabel: "No active gas meter for this home",
-        lines: [
-          "No cost exposure from gas",
-          "No gas-related signal is present",
+        meterLabel: "No active gas connection",
+        rows: [
+          { label: "Connection:", value: "No active gas connection" },
+          { label: "Cost exposure:", value: "None this billing cycle" },
+          { label: "Signal:", value: "Not applicable" },
         ],
       }
     : {
         status: gasStatus,
         meterLabel: `Gas meter connected • ${gasMeter.meterId}`,
-        lines: [
-          `${formatWholeNumber(gasUsage)} m³ tracked this cycle • ${formatRand(gasEstimatedCost)} cost so far`,
-          "Read intervals are consistent",
-          gasMeter.status === "offline" ? "Signal needs attention" : "No abnormal signal detected",
+        rows: [
+          { label: "Usage tracked:", value: `${formatWholeNumber(gasUsage)} m³ this cycle` },
+          { label: "Read type:", value: "Read intervals are consistent" },
+          {
+            label: "Signal:",
+            value: gasMeter.status === "offline" ? "Needs attention" : "No abnormal signal detected",
+          },
         ],
       };
 
@@ -274,52 +312,48 @@ const ResidentialMeters = () => {
         ]
       : electricityMeter.stale
         ? [
-            "Interval reads are mostly consistent across the billing cycle.",
-            "Minor timing gaps are visible in recent reads.",
-            "Usage data remains reliable, but timing continuity should be checked.",
+            "Meter readings are mostly consistent and still support usage data.",
+            "Minor interval gaps are visible and should be reviewed.",
           ]
         : [
-            "Interval reads are consistent across the billing cycle.",
-            "No missing or delayed reads detected.",
-            "Usage data is fully supported by actual meter readings.",
+            "Meter readings are consistent and fully support usage data.",
           ];
 
   const waterIntelligenceLines =
     waterUtility.riskLevel === "Leak Risk"
       ? [
-          "Recent water reads support a continuous overnight flow pattern.",
-          "The pattern indicates sustained low-level consumption.",
+          "Water reads support a sustained overnight flow pattern.",
           waterMeter.status === "offline"
-            ? "Signal continuity should still be checked because the latest meter link is inconsistent."
-            : "The leak signal is supported by stable interval reads.",
+            ? "Signal continuity should still be checked because the latest water link is inconsistent."
+            : "The pattern indicates sustained low-level consumption.",
         ]
       : [
-          "Water readings align with expected household intervals.",
-          "No extended gaps or silent periods detected.",
-          "Meter confidence remains strong for this billing cycle.",
+          "Read intervals align with expected household patterns.",
         ];
 
   const gasIntelligenceLines = gasConnected
     ? [
         "Gas meter readings are stable and consistent.",
-        "Read intervals support normal cooking and hot-water demand.",
-        "No abnormal gas signal or timing gap is detected.",
       ]
     : [
-        "No gas meter data is present for this home.",
-        "No gas-related metering risk applies.",
-        "Gas is excluded from active monitoring for this billing cycle.",
+        "Gas is not active and excluded from monitoring this cycle.",
       ];
 
   const confidenceRows: ConfidenceRow[] = [
     {
       label: "Electricity",
-      detail:
+      confidence:
         electricityMeter.status === "offline"
-          ? "Low confidence (signal interrupted)"
+          ? "Low confidence"
           : electricityMeter.stale
-            ? "Medium confidence (minor timing gaps)"
-            : "High confidence (continuous reads)",
+            ? "Medium confidence"
+            : "High confidence",
+      supporting:
+        electricityMeter.status === "offline"
+          ? "Signal interruption detected"
+          : electricityMeter.stale
+            ? "Minor interval gaps detected"
+            : "Continuous interval reads confirmed",
       tone:
         electricityMeter.status === "offline"
           ? "issue"
@@ -335,14 +369,22 @@ const ResidentialMeters = () => {
     },
     {
       label: "Water",
-      detail:
+      confidence:
         waterUtility.riskLevel === "Leak Risk"
           ? waterMeter.status === "offline"
-            ? "Leak-supported signal (verification recommended)"
-            : "Leak-supported signal"
+            ? "Medium confidence"
+            : "High confidence"
           : waterMeter.status === "offline"
-            ? "Medium confidence (signal needs attention)"
-            : "High confidence (continuous reads)",
+            ? "Medium confidence"
+            : "High confidence",
+      supporting:
+        waterUtility.riskLevel === "Leak Risk"
+          ? waterMeter.status === "offline"
+            ? "Leak-supported signal needs verification"
+            : "Leak-supported interval pattern"
+          : waterMeter.status === "offline"
+            ? "Signal needs attention"
+            : "Consistent read intervals",
       tone:
         waterUtility.riskLevel === "Leak Risk"
           ? "medium"
@@ -358,7 +400,8 @@ const ResidentialMeters = () => {
     },
     {
       label: "Gas",
-      detail: gasConnected ? "Stable confidence" : "Not applicable",
+      confidence: gasConnected ? "High confidence" : "Not applicable",
+      supporting: gasConnected ? "Consistent read intervals" : "No active gas meter",
       tone: gasConnected ? "high" : "neutral",
       widthClassName: gasConnected ? "w-[86%]" : "w-[24%]",
     },
@@ -396,7 +439,7 @@ const ResidentialMeters = () => {
       <div className="w-full space-y-2">
         <h1 className="text-heading">Meters</h1>
         <p className="text-micro text-text-token-disabled">
-          Meter health, read confidence, and signal quality for this home.
+          Meter health, read confidence, and signal integrity across this home.
         </p>
       </div>
 
@@ -412,10 +455,14 @@ const ResidentialMeters = () => {
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               <p className="text-base font-medium text-text-token-primary">Meter Status Overview</p>
-              <p className={bodyTextClassName}>{overviewSentence}</p>
-              {overviewLines.map((line) => (
-                <p key={line} className={bodyTextClassName}>{line}</p>
-              ))}
+              <div className="space-y-3">
+                {overviewRows.map((row) => (
+                  <div key={row.label} className="space-y-1">
+                    <p className="text-sm font-medium text-text-token-primary">{row.label}</p>
+                    <p className={bodyTextClassName}>{row.value}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </Card>
@@ -429,21 +476,21 @@ const ResidentialMeters = () => {
             title="Electricity Meter"
             status={electricityInventory.status}
             meterLabel={electricityInventory.meterLabel}
-            lines={electricityInventory.lines}
+            rows={electricityInventory.rows}
           />
           <InventoryCard
             utilityType="water"
             title="Water Meter"
             status={waterInventory.status}
             meterLabel={waterInventory.meterLabel}
-            lines={waterInventory.lines}
+            rows={waterInventory.rows}
           />
           <InventoryCard
             utilityType="gas"
             title="Gas Meter"
             status={gasInventory.status}
             meterLabel={gasInventory.meterLabel}
-            lines={gasInventory.lines}
+            rows={gasInventory.rows}
           />
         </div>
       </div>
@@ -470,6 +517,9 @@ const ResidentialMeters = () => {
       </div>
 
       <div className="mt-6 w-full" ref={confidenceRef}>
+        <p className="mb-3 text-sm text-white/70">
+          Meter-backed data confidence is strong across active utilities
+        </p>
         <Card className="border-surface-border bg-surface-raised p-card-pad">
           <div className="space-y-4">
             <div className="flex items-center gap-2">
@@ -481,8 +531,9 @@ const ResidentialMeters = () => {
                 <div key={row.label} className="space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm text-white/70">{row.label}</p>
-                    <p className="text-xs text-white/40">{row.detail}</p>
+                    <p className="text-sm font-medium text-text-token-primary">{row.confidence}</p>
                   </div>
+                  <p className="text-xs text-white/40">{row.supporting}</p>
                   <div className="h-2 overflow-hidden rounded-full bg-surface-base">
                     <div className={`h-full rounded-full ${getConfidenceToneClass(row.tone)} ${row.widthClassName}`} />
                   </div>
