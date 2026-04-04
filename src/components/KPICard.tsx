@@ -30,6 +30,7 @@ interface KPICardProps extends VariantProps<typeof kpiCardVariants> {
   trendDirection: TrendDirection;
   trendValue: string;
   trendPeriod: string;
+  trendLabel?: string;
   icon?: LucideIcon;
   iconClassName?: string;
   trendTone?: TrendTone;
@@ -57,6 +58,7 @@ const KPICard = ({
   trendDirection,
   trendValue,
   trendPeriod,
+  trendLabel,
   icon: IconComponent,
   iconClassName,
   trendTone,
@@ -116,7 +118,7 @@ const KPICard = ({
 
       <p className={cn("text-small mt-2 flex items-center gap-1", trendColor)}>
         <trend.Icon className="w-3 h-3" />
-        {trendValue} vs {trendPeriod}
+        {trendLabel ?? `${trendValue} vs ${trendPeriod}`}
       </p>
     </Card>
   );

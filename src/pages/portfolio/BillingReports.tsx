@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import DataTable, { type DataTableColumn } from "@/components/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 import AnnotationMarker from "@/components/AnnotationMarker";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useSearchParams } from "react-router-dom";
+import { buildPortfolioIntelligence } from "@/pages/portfolio/intelligence";
 
 interface BillingRow {
   site: string;
@@ -17,18 +19,19 @@ interface BillingRow {
 }
 
 const billingData: BillingRow[] = [
-  { site: "Sandton Office Park", type: "Electricity", period: "Mar 2026", amount: "R 12,400", status: "Outstanding" },
-  { site: "Sandton Office Park", type: "Water", period: "Mar 2026", amount: "R 3,200", status: "Outstanding" },
-  { site: "Greenfields Complex", type: "Electricity", period: "Mar 2026", amount: "R 6,800", status: "Paid" },
-  { site: "Greenfields Complex", type: "Water", period: "Mar 2026", amount: "R 1,800", status: "Paid" },
-  { site: "Rosebank Heights", type: "Electricity", period: "Mar 2026", amount: "R 5,400", status: "Disputed" },
-  { site: "Parkview Estate", type: "Electricity", period: "Mar 2026", amount: "R 2,100", status: "Paid" },
-  { site: "Parkview Estate", type: "Gas", period: "Mar 2026", amount: "R 480", status: "Paid" },
-  { site: "Centurion Mall", type: "Electricity", period: "Mar 2026", amount: "R 18,900", status: "Outstanding" },
-  { site: "Centurion Mall", type: "Water", period: "Mar 2026", amount: "R 4,100", status: "Paid" },
-  { site: "Sandton Office Park", type: "Electricity", period: "Feb 2026", amount: "R 11,800", status: "Paid" },
-  { site: "Greenfields Complex", type: "Electricity", period: "Feb 2026", amount: "R 7,200", status: "Paid" },
-  { site: "Rosebank Heights", type: "Electricity", period: "Feb 2026", amount: "R 5,100", status: "Paid" },
+  { site: "Sandton Office Park", type: "Electricity", period: "Mar 2026", amount: "R 132,800", status: "Outstanding" },
+  { site: "Sandton Office Park", type: "Water", period: "Mar 2026", amount: "R 28,400", status: "Outstanding" },
+  { site: "Greenfields Complex", type: "Electricity", period: "Mar 2026", amount: "R 61,200", status: "Paid" },
+  { site: "Greenfields Complex", type: "Water", period: "Mar 2026", amount: "R 17,500", status: "Paid" },
+  { site: "Rosebank Heights", type: "Electricity", period: "Mar 2026", amount: "R 54,800", status: "Disputed" },
+  { site: "Parkview Estate", type: "Electricity", period: "Mar 2026", amount: "R 38,600", status: "Paid" },
+  { site: "Parkview Estate", type: "Gas", period: "Mar 2026", amount: "R 5,400", status: "Paid" },
+  { site: "Centurion Mall", type: "Electricity", period: "Mar 2026", amount: "R 194,600", status: "Outstanding" },
+  { site: "Centurion Mall", type: "Water", period: "Mar 2026", amount: "R 46,800", status: "Paid" },
+  { site: "Sandton Office Park", type: "Electricity", period: "Feb 2026", amount: "R 124,900", status: "Paid" },
+  { site: "Centurion Mall", type: "Electricity", period: "Feb 2026", amount: "R 188,200", status: "Paid" },
+  { site: "Greenfields Complex", type: "Electricity", period: "Feb 2026", amount: "R 58,900", status: "Paid" },
+  { site: "Rosebank Heights", type: "Electricity", period: "Feb 2026", amount: "R 51,200", status: "Paid" },
 ];
 
 const statusBadge = (s: string) => {
@@ -41,11 +44,27 @@ const statusBadge = (s: string) => {
 };
 
 const BillingReports = () => {
+  const [searchParams] = useSearchParams();
   const [siteFilter, setSiteFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const portfolioIntelligence = buildPortfolioIntelligence();
 
-  const sites = [...new Set(billingData.map((b) => b.site))];
+  const sites = useMemo(() => [...new Set(billingData.map((b) => b.site))], []);
+  const selectedSite = siteFilter === "all"
+    ? null
+    : portfolioIntelligence.sites.find((site) => site.name === siteFilter) ?? null;
+  const pageSummary = selectedSite
+    ? selectedSite.name === "Sandton Office Park"
+      ? `Highest operational risk, with ${selectedSite.openAlerts} open alerts, a 34-day stale read, and outstanding utility charges requiring follow-up.`
+      : selectedSite.name === "Parkview Estate"
+        ? "Lowest current portfolio risk, with no open alerts and paid billing lines supporting an improving trend."
+      : selectedSite.name === "Centurion Mall"
+          ? `Highest financial exposure in the portfolio, with ${selectedSite.balanceAvg} avg balance and the largest electricity charge in the current cycle.`
+          : selectedSite.name === "Rosebank Heights"
+            ? "Moderate risk, with a disputed electricity line and legacy meter exposure requiring review."
+            : "Stable mid-tier exposure, with paid billing lines and limited alert pressure."
+    : "Sandton Office Park drives the highest operational risk, Centurion Mall carries the highest financial exposure, and Parkview Estate remains the lowest current portfolio risk.";
 
   const filtered = billingData.filter((b) => {
     if (siteFilter !== "all" && b.site !== siteFilter) return false;
@@ -53,6 +72,16 @@ const BillingReports = () => {
     if (statusFilter !== "all" && b.status !== statusFilter) return false;
     return true;
   });
+
+  useEffect(() => {
+    const siteParam = searchParams.get("site");
+    if (!siteParam) {
+      setSiteFilter("all");
+      return;
+    }
+
+    setSiteFilter(sites.includes(siteParam) ? siteParam : "all");
+  }, [searchParams, sites]);
 
   const columns: DataTableColumn<BillingRow>[] = [
     { key: "site", header: "SITE", sortable: true },
@@ -71,8 +100,12 @@ const BillingReports = () => {
   return (
     <div className="space-y-section">
       {/* Export row */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-heading">Billing & Reports</h2>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-micro text-text-token-disabled">REPORT DESTINATION</p>
+          <h2 className="text-heading">Billing</h2>
+          <p className="text-small text-text-token-secondary">{pageSummary}</p>
+        </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => toast.info("CSV download — mock")}>
             <Download className="w-3.5 h-3.5 mr-1.5" /> Download CSV

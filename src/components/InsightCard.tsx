@@ -20,6 +20,7 @@ interface InsightCardProps {
   narratives: string[];
   sections?: InsightSection[];
   suggestedActions?: SuggestedAction[];
+  showRegenerate?: boolean;
   regenerateLabel?: string;
   onRegenerate?: () => void;
   regenerateDisabled?: boolean;
@@ -36,6 +37,7 @@ const InsightCard = ({
   narratives,
   sections = [],
   suggestedActions = [],
+  showRegenerate = true,
   regenerateLabel = "Regenerate",
   onRegenerate,
   regenerateDisabled = false,
@@ -75,21 +77,23 @@ const InsightCard = ({
       className
     )}>
       {/* Header */}
-      <div className={cn("flex items-center justify-between pb-0", paddingClassName)}>
+      <div className={cn("flex items-center pb-0", showRegenerate ? "justify-between" : "justify-start", paddingClassName)}>
         <div className="flex items-center gap-2">
           <span className="text-accent-brand text-lg">✦</span>
           <h3 className="text-base font-medium">{title}</h3>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={handleRegenerate}
-          disabled={regenerateDisabled}
-          className="text-text-token-secondary hover:text-text-token-primary disabled:opacity-70"
-        >
-          <RefreshCw className={cn("w-3.5 h-3.5 mr-1", regenerateDisabled && "animate-spin")} />
-          {regenerateLabel}
-        </Button>
+        {showRegenerate && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={handleRegenerate}
+            disabled={regenerateDisabled}
+            className="text-text-token-secondary hover:text-text-token-primary disabled:opacity-70"
+          >
+            <RefreshCw className={cn("w-3.5 h-3.5 mr-1", regenerateDisabled && "animate-spin")} />
+            {regenerateLabel}
+          </Button>
+        )}
       </div>
 
       {/* Narrative */}

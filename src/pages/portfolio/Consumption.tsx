@@ -1,28 +1,67 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, Legend } from "recharts";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer } from "recharts";
 import AnnotationMarker from "@/components/AnnotationMarker";
 
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const chartData = months.slice(0, 6).map((m) => ({
-  month: m,
-  "Sandton Office": Math.round(3500 + Math.random() * 1500),
-  "Greenfields": Math.round(1800 + Math.random() * 800),
-  "Rosebank": Math.round(1400 + Math.random() * 600),
-  "Parkview": Math.round(700 + Math.random() * 400),
-  "Centurion": Math.round(5000 + Math.random() * 2000),
-  avgBand: Math.round(2500 + Math.random() * 200),
-}));
+const chartData = [
+  {
+    month: "Jan",
+    "Sandton Office Park": 3300,
+    "Greenfields Complex": 2050,
+    "Rosebank Heights": 1720,
+    "Parkview Estate": 1180,
+    "Centurion Mall": 5600,
+  },
+  {
+    month: "Feb",
+    "Sandton Office Park": 3500,
+    "Greenfields Complex": 2080,
+    "Rosebank Heights": 1750,
+    "Parkview Estate": 1120,
+    "Centurion Mall": 5790,
+  },
+  {
+    month: "Mar",
+    "Sandton Office Park": 3720,
+    "Greenfields Complex": 2110,
+    "Rosebank Heights": 1780,
+    "Parkview Estate": 1080,
+    "Centurion Mall": 5980,
+  },
+  {
+    month: "Apr",
+    "Sandton Office Park": 3890,
+    "Greenfields Complex": 2130,
+    "Rosebank Heights": 1810,
+    "Parkview Estate": 1040,
+    "Centurion Mall": 6150,
+  },
+  {
+    month: "May",
+    "Sandton Office Park": 4040,
+    "Greenfields Complex": 2120,
+    "Rosebank Heights": 1800,
+    "Parkview Estate": 1000,
+    "Centurion Mall": 6280,
+  },
+  {
+    month: "Jun",
+    "Sandton Office Park": 4200,
+    "Greenfields Complex": 2100,
+    "Rosebank Heights": 1800,
+    "Parkview Estate": 980,
+    "Centurion Mall": 6400,
+  },
+];
 
 const periods = ["Current Billing Cycle", "Last 3M", "Last 12M", "Custom"] as const;
 const siteColors: Record<string, string> = {
-  "Sandton Office": "hsl(225 75% 55%)",
-  "Greenfields": "hsl(168 70% 50%)",
-  "Rosebank": "hsl(38 92% 55%)",
-  "Parkview": "hsl(152 60% 48%)",
-  "Centurion": "hsl(0 72% 55%)",
+  "Sandton Office Park": "hsl(225 75% 55%)",
+  "Greenfields Complex": "hsl(168 70% 50%)",
+  "Rosebank Heights": "hsl(38 92% 55%)",
+  "Parkview Estate": "hsl(152 60% 48%)",
+  "Centurion Mall": "hsl(0 72% 55%)",
 };
 
 const CustomTooltip = ({ active, payload, label }: any) => {
@@ -53,7 +92,7 @@ const ConsumptionAnalytics = () => {
     <div className="space-y-section">
       {/* Period selector */}
       <div className="flex items-center justify-between">
-        <h2 className="text-heading">Consumption Analytics</h2>
+        <h2 className="text-heading">Consumption</h2>
         <div className="flex gap-1 bg-surface-raised rounded-lg p-1 border border-surface-border">
           {periods.map((p) => (
             <Button

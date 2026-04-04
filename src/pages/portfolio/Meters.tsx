@@ -4,29 +4,9 @@ import DataTable, { type DataTableColumn } from "@/components/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Zap, Droplets, Flame } from "lucide-react";
-
-interface MeterRow {
-  meterId: string;
-  site: string;
-  unit: string;
-  type: string;
-  stsVersion: string;
-  lastRead: string;
-  health: string;
-}
-
-const allMeters: MeterRow[] = [
-  { meterId: "MEL-0042", site: "Sandton Office Park", unit: "Unit 7B", type: "Electricity", stsVersion: "STS-1", lastRead: "34 days", health: "Critical" },
-  { meterId: "MEL-0043", site: "Sandton Office Park", unit: "Unit 8A", type: "Electricity", stsVersion: "STS-2", lastRead: "2h ago", health: "Active" },
-  { meterId: "MWL-0088", site: "Greenfields Complex", unit: "Unit 23", type: "Water", stsVersion: "—", lastRead: "6h ago", health: "Active" },
-  { meterId: "MEL-0101", site: "Rosebank Heights", unit: "Unit 3A", type: "Electricity", stsVersion: "STS-1", lastRead: "14 days", health: "Warning" },
-  { meterId: "MEL-0044", site: "Sandton Office Park", unit: "Unit 9C", type: "Electricity", stsVersion: "STS-2", lastRead: "1h ago", health: "Active" },
-  { meterId: "MWL-0091", site: "Parkview Estate", unit: "Unit 1A", type: "Water", stsVersion: "—", lastRead: "3h ago", health: "Active" },
-  { meterId: "MGA-0003", site: "Parkview Estate", unit: "Unit 2B", type: "Gas", stsVersion: "—", lastRead: "12h ago", health: "Active" },
-  { meterId: "MEL-0045", site: "Sandton Office Park", unit: "Unit 11A", type: "Electricity", stsVersion: "STS-1", lastRead: "7 days", health: "Warning" },
-  { meterId: "MEL-0102", site: "Centurion Mall", unit: "Store 4", type: "Electricity", stsVersion: "STS-2", lastRead: "30 min ago", health: "Active" },
-  { meterId: "MWL-0095", site: "Centurion Mall", unit: "Store 8", type: "Water", stsVersion: "—", lastRead: "2h ago", health: "Active" },
-];
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { allMeters, type MeterRow } from "@/pages/portfolio/siteData";
 
 const typeIcon = (type: string) => {
   if (type === "Electricity") return <Zap className="w-3 h-3 inline mr-1" />;
@@ -53,6 +33,7 @@ const healthBadge = (h: string) => {
 };
 
 const PortfolioMeters = () => {
+  const navigate = useNavigate();
   const [siteFilter, setSiteFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [healthFilter, setHealthFilter] = useState("all");
@@ -98,6 +79,7 @@ const PortfolioMeters = () => {
   const online = filtered.filter((m) => m.health === "Active").length;
   const offline = filtered.filter((m) => m.health === "Critical").length;
   const sts1 = filtered.filter((m) => m.stsVersion === "STS-1").length;
+  const onlineRate = filtered.length > 0 ? `${Math.round((online / filtered.length) * 100)}%` : "0%";
 
   const selectClass = "bg-surface-raised border-surface-border text-sm h-9";
 
@@ -106,7 +88,7 @@ const PortfolioMeters = () => {
       {/* KPI row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-component">
         <KPICard label="Total Meters" value={String(filtered.length)} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" />
-        <KPICard label="Online" value={`${Math.round((online / filtered.length) * 100)}%`} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" variant="success" />
+        <KPICard label="Online" value={onlineRate} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" variant="success" />
         <KPICard label="Offline" value={String(offline)} trendDirection="up" trendValue="1" trendPeriod="last week" variant="critical" />
         <KPICard label="STS-1 Legacy" value={String(sts1)} trendDirection="flat" trendValue="0" trendPeriod="—" variant="warning" />
       </div>
@@ -153,9 +135,9 @@ const PortfolioMeters = () => {
         columns={columns}
         data={filtered}
         rowActions={[
-          { label: "View Meter Details", onClick: () => {} },
-          { label: "Schedule Inspection", onClick: () => {} },
-          { label: "View Site", onClick: () => {} },
+          { label: "View Meter Details", onClick: (row) => toast.info(`Meter detail coming soon for ${row.meterId}`) },
+          { label: "Schedule Inspection", onClick: (row) => toast.info(`Inspection queued for ${row.unit} at ${row.site}`) },
+          { label: "Open site", onClick: (row) => navigate(`/portfolio/sites/${encodeURIComponent(row.site)}`) },
         ]}
       />
     </div>

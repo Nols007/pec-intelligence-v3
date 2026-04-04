@@ -21,6 +21,7 @@ import ResidentialSupport from "@/pages/residential/Support";
 import PortfolioDashboard from "@/pages/portfolio/Dashboard";
 import SiteDrillDown from "@/pages/portfolio/SiteDrillDown";
 import PortfolioMeters from "@/pages/portfolio/Meters";
+import PortfolioSites from "@/pages/portfolio/Sites";
 import ConsumptionAnalytics from "@/pages/portfolio/Consumption";
 import BillingReports from "@/pages/portfolio/BillingReports";
 import ExecutiveView from "@/pages/intelligence/ExecutiveView";
@@ -59,14 +60,14 @@ const App = () => (
           {/* Portfolio (desktop) */}
           <Route path="/portfolio" element={<PortfolioShell />}>
             <Route index element={<PortfolioDashboard />} />
-            <Route path="map" element={<Placeholder title="Map View" />} />
-            <Route path="sites" element={<Placeholder title="Site List" />} />
+            <Route path="map" element={<Navigate to="/portfolio" replace />} />
+            <Route path="sites" element={<PortfolioSites />} />
             <Route path="sites/:siteName" element={<SiteDrillDown />} />
-            <Route path="meters" element={<PortfolioMeters />} />
             <Route path="consumption" element={<ConsumptionAnalytics />} />
             <Route path="billing" element={<BillingReports />} />
-            <Route path="reports" element={<BillingReports />} />
-            <Route path="settings" element={<Placeholder title="Settings" />} />
+            <Route path="meters" element={<PortfolioMeters />} />
+            <Route path="reports" element={<Navigate to="/portfolio/billing" replace />} />
+            <Route path="settings" element={<Navigate to="/portfolio" replace />} />
           </Route>
 
           {/* Intelligence (desktop) */}

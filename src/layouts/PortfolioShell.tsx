@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Map, Building2, Zap, BarChart3, Receipt, FileText, Settings, ChevronLeft, ChevronRight, LogOut, Sun, Moon, Menu, X } from "lucide-react";
+import { LayoutDashboard, Building2, BarChart3, Receipt, Zap, ChevronLeft, ChevronRight, LogOut, Sun, Moon, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,46 +13,25 @@ const sections = [
     title: "Overview",
     items: [
       { label: "Dashboard", icon: LayoutDashboard, path: "/portfolio" },
-      { label: "Map View", icon: Map, path: "/portfolio/map" },
     ],
   },
   {
-    title: "Sites",
+    title: "Portfolio",
     items: [
-      { label: "Site List", icon: Building2, path: "/portfolio/sites" },
-    ],
-  },
-  {
-    title: "Meters",
-    items: [
-      { label: "All Meters", icon: Zap, path: "/portfolio/meters" },
-    ],
-  },
-  {
-    title: "Analytics",
-    items: [
+      { label: "Sites", icon: Building2, path: "/portfolio/sites" },
       { label: "Consumption", icon: BarChart3, path: "/portfolio/consumption" },
       { label: "Billing", icon: Receipt, path: "/portfolio/billing" },
-      { label: "Reports", icon: FileText, path: "/portfolio/reports" },
-    ],
-  },
-  {
-    title: "Settings",
-    items: [
-      { label: "Settings", icon: Settings, path: "/portfolio/settings" },
+      { label: "Meters", icon: Zap, path: "/portfolio/meters" },
     ],
   },
 ];
 
 const labelMap: Record<string, string> = {
   "/portfolio": "Dashboard",
-  "/portfolio/map": "Map View",
-  "/portfolio/sites": "Site List",
-  "/portfolio/meters": "All Meters",
+  "/portfolio/sites": "Sites",
   "/portfolio/consumption": "Consumption",
   "/portfolio/billing": "Billing",
-  "/portfolio/reports": "Reports",
-  "/portfolio/settings": "Settings",
+  "/portfolio/meters": "Meters",
 };
 
 const PortfolioShell = () => {
