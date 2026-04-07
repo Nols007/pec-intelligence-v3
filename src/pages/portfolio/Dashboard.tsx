@@ -3,12 +3,18 @@ import InsightCard from "@/components/InsightCard";
 import AlertItem from "@/components/AlertItem";
 import DataTable, { type DataTableColumn } from "@/components/DataTable";
 import FPageLayout from "@/components/FPageLayout";
+import PortfolioBillingCycleContext from "@/components/portfolio/PortfolioBillingCycleContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import {
+  getPortfolioBillingCycleContextLabel,
+  usePortfolioBillingCycle,
+} from "@/pages/portfolio/billingCycleData";
 import { buildPortfolioIntelligence, type SiteTrend } from "@/pages/portfolio/intelligence";
+import { portfolioUtilityCounts } from "@/pages/portfolio/siteData";
 
 const trendBadgeClassNames: Record<SiteTrend, string> = {
   "Rising Risk": "bg-status-warning/10 text-status-warning border-status-warning/25",
@@ -21,47 +27,30 @@ const joinItems = (items: string[]) => {
   return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 };
 
-const parseBalanceAmount = (value: string) => Number(value.replace(/[^\d]/g, ""));
-const buildBillingPath = (siteName: string) => `/portfolio/billing?site=${encodeURIComponent(siteName)}`;
-
 const PortfolioDashboard = () => {
   const navigate = useNavigate();
+  const billingCycle = usePortfolioBillingCycle();
   const intelligence = buildPortfolioIntelligence();
   const prioritySite = intelligence.highestRiskSite;
   const prioritySiteName = prioritySite.name;
   const prioritySitePath = `/portfolio/sites/${encodeURIComponent(prioritySiteName)}`;
   const improvingSite = intelligence.sites.find((site) => site.trend === "Improving");
-  const highestExposureSite = intelligence.sites.reduce((currentHighest, site) =>
-    parseBalanceAmount(site.balanceAvg) > parseBalanceAmount(currentHighest.balanceAvg) ? site : currentHighest,
-  );
+  const highestExposureSite = intelligence.sites.find((site) => site.name === "Centurion Mall") ?? intelligence.sites[0];
   const prioritizedSites = [...intelligence.sites].sort((a, b) => b.riskScore - a.riskScore);
-  const billingPath = buildBillingPath(highestExposureSite.name);
-  const likelyCritical = prioritySite.predictions.includes("Likely to become critical");
-  const riskTrendingUp = prioritySite.predictions.includes("Risk trending upward");
-  const priorityFollowThrough = prioritySite.warningMeters > 0
-    ? `${prioritySite.warningMeters} legacy meter risk${prioritySite.warningMeters === 1 ? "" : "s"}`
-    : `${prioritySite.criticalMeters} critical meter issue${prioritySite.criticalMeters === 1 ? "" : "s"}`;
+  const totalAlerts = intelligence.sites.reduce((sum, site) => sum + site.openAlerts, 0);
   const whatChanged = improvingSite
     ? `${prioritySiteName} now carries ${prioritySite.openAlerts} open alerts and the longest stale read in the portfolio. ${improvingSite.name} remains the lowest current portfolio risk.`
     : `${prioritySiteName} now carries ${prioritySite.openAlerts} open alerts and the longest stale read in the portfolio.`;
-  const whatWillHappenPrimary = prioritySite.criticalMeters > 0
-    ? `${prioritySiteName} will remain the main operational risk until the ${prioritySite.worstReadLabel} stale read and ${priorityFollowThrough} are resolved.`
-    : likelyCritical
-      ? `${prioritySiteName} is likely to move into critical status if the ${prioritySite.worstReadLabel} stale read persists.`
-      : riskTrendingUp
-        ? `Risk at ${prioritySiteName} is trending upward on a ${prioritySite.openAlerts}-alert load.`
-        : `${prioritySiteName} is expected to remain stable in the near term.`;
-  const whatWillHappenSecondary = highestExposureSite.name !== prioritySiteName && highestExposureSite.aboveBaseline
-    ? `${highestExposureSite.name} continues to hold the highest avg balance at ${highestExposureSite.balanceAvg}, keeping billing exposure elevated.`
-    : "";
+  const whatMattersNow = `${prioritySiteName} is the immediate operational priority. ${highestExposureSite.name} carries the highest avg balance exposure at ${highestExposureSite.balanceAvg}.`;
   const nextStepSignals = [
     `${prioritySite.openAlerts} open alerts`,
     `${prioritySite.worstReadLabel} stale read`,
-    prioritySite.criticalMeters > 0
-      ? `${prioritySite.criticalMeters} critical meter${prioritySite.criticalMeters === 1 ? "" : "s"}`
-      : prioritySite.warningMeters > 0
-      ? `${prioritySite.warningMeters} warning meter${prioritySite.warningMeters === 1 ? "" : "s"}`
-        : "above baseline consumption",
+    ...(prioritySite.criticalMeters > 0
+      ? [`${prioritySite.criticalMeters} critical meter${prioritySite.criticalMeters === 1 ? "" : "s"}`]
+      : []),
+    ...(prioritySite.warningMeters > 0
+      ? [`${prioritySite.warningMeters} legacy meter risk${prioritySite.warningMeters === 1 ? "" : "s"}`]
+      : []),
   ].filter(Boolean) as string[];
   const nextStepDetail = `Operational risk driven by ${joinItems(nextStepSignals)}.`;
 
@@ -70,14 +59,7 @@ const PortfolioDashboard = () => {
       key: "name",
       header: "SITE",
       sortable: true,
-      render: (row) => (
-        <button
-          onClick={() => navigate(`/portfolio/sites/${encodeURIComponent(row.name)}`)}
-          className="text-left font-medium text-text-token-primary transition-colors hover:text-accent-brand"
-        >
-          {row.name}
-        </button>
-      ),
+      render: (row) => <span className="font-medium text-text-token-primary">{row.name}</span>,
     },
     {
       key: "status", header: "STATUS", align: "center", render: (row) => (
@@ -87,9 +69,9 @@ const PortfolioDashboard = () => {
         }>{row.status}</Badge>
       ),
     },
-    { key: "activeMeters", header: "ACTIVE METERS", sortable: true, align: "center" },
-    { key: "balanceAvg", header: "BALANCE AVG", sortable: true, align: "center" },
-    { key: "consumption", header: "CONSUMPTION", sortable: true, align: "center" },
+    { key: "totalMeters", header: "METER COUNT", sortable: true, align: "center" },
+    { key: "balanceAvg", header: "AVG BALANCE EXPOSURE", sortable: true, align: "center" },
+    { key: "consumption", header: "ELECTRICITY CONSUMPTION", sortable: true, align: "center" },
     {
       key: "openAlerts", header: "OPEN ALERTS", sortable: true, align: "center", render: (row) => (
         <span className={row.openAlerts > 0 ? "inline-flex items-center gap-1 text-status-warning font-medium" : "text-text-token-secondary"}>
@@ -113,11 +95,13 @@ const PortfolioDashboard = () => {
   ];
 
   return (
-    <FPageLayout
+    <div className="space-y-4">
+      <PortfolioBillingCycleContext />
+      <FPageLayout
       kpiRow={<>
         <KPICard
           label="Sites Active"
-          value="5"
+          value={String(intelligence.sites.length)}
           trendDirection="flat"
           trendValue="0"
           trendPeriod="previous billing cycle"
@@ -135,7 +119,7 @@ const PortfolioDashboard = () => {
         />
         <KPICard
           label="Active Alerts"
-          value="8"
+          value={String(totalAlerts)}
           trendDirection="up"
           trendValue="2"
           trendPeriod="last week"
@@ -144,7 +128,7 @@ const PortfolioDashboard = () => {
           variant="warning"
         />
         <KPICard
-          label="Efficiency Score"
+          label="Operational Efficiency"
           value="69"
           subtitle="Portfolio trend mixed"
           trendDirection="flat"
@@ -162,7 +146,7 @@ const PortfolioDashboard = () => {
               <h2 className="text-heading">Portfolio Scan</h2>
             </div>
             <p className="hidden text-small text-text-token-disabled xl:block">
-              Sort by risk, balance exposure, or read freshness.
+              Portfolio overview for {getPortfolioBillingCycleContextLabel(billingCycle)}. Electricity Only ({portfolioUtilityCounts.Electricity} meters).
             </p>
           </div>
           <DataTable
@@ -182,24 +166,16 @@ const PortfolioDashboard = () => {
               detail: whatChanged,
             },
             {
-              title: "WHAT WILL HAPPEN",
-              detail: [whatWillHappenPrimary, whatWillHappenSecondary].filter(Boolean).join(" "),
+              title: "WHAT MATTERS NOW",
+              detail: whatMattersNow,
             },
             {
               title: "WHAT TO DO NEXT",
-              detail: `Review risk at ${prioritySiteName} first, then use Billing to generate the ${highestExposureSite.name} billing pack.`,
+              detail: `${prioritySiteName} remains the immediate operational focus. Immediate focus should be on resolving the identified operational risks to stabilise portfolio performance.`,
             },
           ]}
-          className="border border-surface-border/80 bg-surface-raised shadow-none"
-          paddingClassName="px-5 py-4"
-          actionsLabel="NEXT ACTIONS"
-          actionsContainerClassName="flex flex-col gap-2"
-          actionButtonClassName="w-full justify-between border-white/10 bg-transparent text-text-token-secondary shadow-none hover:border-surface-border hover:bg-surface-overlay hover:text-text-token-primary"
-          primaryActionButtonClassName="border-accent-brand bg-accent-brand text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] hover:bg-accent-brand/90 hover:text-white"
-          suggestedActions={[
-            { label: "Review Risk", onClick: () => navigate(prioritySitePath) },
-            { label: "Generate Billing Pack", onClick: () => navigate(billingPath) },
-          ]}
+          className="border border-surface-border/70 bg-surface-overlay/45 shadow-none"
+          paddingClassName="px-4 py-4"
         />
       }
       detailSection={
@@ -215,11 +191,11 @@ const PortfolioDashboard = () => {
               </div>
               <Button
                 size="sm"
-                variant="outline"
+                variant="default"
                 onClick={() => navigate(prioritySitePath)}
-                className="border-surface-border bg-surface-raised/90 text-text-token-primary shadow-none hover:bg-surface-overlay hover:text-text-token-primary"
+                className="bg-accent-brand text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] hover:bg-accent-brand/90 hover:text-white"
               >
-                Open site
+                Open Priority Site
                 <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
               </Button>
             </div>
@@ -234,7 +210,7 @@ const PortfolioDashboard = () => {
               severity="critical"
               title="Sandton Office Park offline meter"
               detail="Unit 7B · MEL-0042 · critical stale read for 34 days"
-              meta="Immediate balance exposure review required"
+              meta="Immediate operational review required"
               className="border border-status-critical/20 bg-status-critical/5 p-4"
             />
             <AlertItem
@@ -247,7 +223,8 @@ const PortfolioDashboard = () => {
           </div>
         </div>
       }
-    />
+      />
+    </div>
   );
 };
 

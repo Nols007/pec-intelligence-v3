@@ -1,59 +1,221 @@
 import DataTable, { type DataTableColumn } from "@/components/DataTable";
+import PortfolioBillingCycleContext from "@/components/portfolio/PortfolioBillingCycleContext";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { siteData, type SiteRow } from "@/pages/portfolio/siteData";
+import {
+  getPortfolioBillingCycleContextLabel,
+  usePortfolioBillingCycle,
+} from "@/pages/portfolio/billingCycleData";
+import { buildPortfolioIntelligence, parseLastReadToHours, type SiteTrend } from "@/pages/portfolio/intelligence";
+import { getSiteActionResponseSignal, usePortfolioOperations } from "@/pages/portfolio/operationsData";
+import { getUtilitySplitLabel } from "@/pages/portfolio/siteData";
+
+const trendBadgeClassNames: Record<SiteTrend, string> = {
+  "Rising Risk": "bg-status-warning/10 text-status-warning border-status-warning/25",
+  Stable: "bg-surface-overlay text-text-token-secondary border-surface-border",
+  Improving: "bg-status-success/10 text-status-success border-status-success/25",
+};
+
+const parseBalanceAmount = (value: string) => Number(value.replace(/[^\d]/g, ""));
+
+const getReadState = (lastRead: string) => {
+  const hours = parseLastReadToHours(lastRead);
+
+  if (hours >= 20 * 24) {
+    return {
+      label: `${parseInt(lastRead, 10)} days stale`,
+      className: "text-status-critical",
+    };
+  }
+
+  if (hours >= 7 * 24) {
+    return {
+      label: `${parseInt(lastRead, 10)} days stale`,
+      className: "text-status-warning",
+    };
+  }
+
+  return {
+    label: "Fresh read",
+    className: "text-status-success",
+  };
+};
+
+const getAlertBadgeClassName = (openAlerts: number) => {
+  if (openAlerts >= 3) return "bg-status-critical/15 text-status-critical border-status-critical/30";
+  if (openAlerts > 0) return "bg-status-warning/15 text-status-warning border-status-warning/30";
+  return "bg-status-success/10 text-status-success border-status-success/25";
+};
+
+const actionResponseBadgeClassNames = {
+  calm: "bg-surface-overlay text-text-token-secondary border-surface-border",
+  pending: "bg-status-warning/12 text-status-warning border-status-warning/25",
+  active: "bg-status-info/12 text-status-info border-status-info/25",
+};
+
+const getContextLine = (openAlerts: number, lastRead: string, trend: SiteTrend) => {
+  const alertLabel = openAlerts === 0 ? "No alerts" : `${openAlerts} ${openAlerts === 1 ? "alert" : "alerts"}`;
+  return `${alertLabel} • ${getReadState(lastRead).label} • ${trend}`;
+};
+
+const getPriorityReadPhrase = (lastRead: string) => {
+  if (lastRead.includes("day")) return `${parseInt(lastRead, 10)}-day stale read`;
+  if (lastRead.includes("h")) return `${lastRead} read delay`;
+  if (lastRead.includes("min")) return `${lastRead} read delay`;
+  return "read freshness risk";
+};
 
 const PortfolioSites = () => {
   const navigate = useNavigate();
+  const billingCycle = usePortfolioBillingCycle();
+  const operations = usePortfolioOperations();
+  const intelligence = buildPortfolioIntelligence();
+  const rankedSites = [...intelligence.sites].sort((a, b) => {
+    if (b.riskScore !== a.riskScore) return b.riskScore - a.riskScore;
+    return parseBalanceAmount(b.balanceAvg) - parseBalanceAmount(a.balanceAvg);
+  });
+  const prioritySite = rankedSites[0];
+  const priorityReadLabel = getReadState(prioritySite.lastRead).label;
+  const prioritySiteActionSignal = getSiteActionResponseSignal(prioritySite.name, operations);
 
-  const columns: DataTableColumn<SiteRow>[] = [
-    { key: "name", header: "SITE", sortable: true },
+  const columns: DataTableColumn<(typeof rankedSites)[number] & { priorityRank: number }>[] = [
     {
-      key: "status",
-      header: "STATUS",
+      key: "priorityRank",
+      header: "PRIORITY",
       align: "center",
       render: (row) => (
         <Badge
           className={
-            row.status === "Active"
-              ? "bg-status-success/15 text-status-success border-status-success/30"
-              : "bg-status-warning/15 text-status-warning border-status-warning/30"
+            row.priorityRank === 1
+              ? "bg-accent-brand text-white border-accent-brand/80"
+              : "bg-surface-overlay text-text-token-secondary border-surface-border"
           }
         >
-          {row.status}
+          {row.priorityRank}
         </Badge>
       ),
     },
-    { key: "activeMeters", header: "ACTIVE METERS", sortable: true, align: "center" },
-    { key: "balanceAvg", header: "BALANCE AVG", sortable: true, align: "center" },
-    { key: "consumption", header: "CONSUMPTION", sortable: true, align: "center" },
+    {
+      key: "name",
+      header: "SITE",
+      render: (row) => (
+        <div className="space-y-1">
+          <button
+            onClick={() => navigate(`/portfolio/sites/${encodeURIComponent(row.name)}`)}
+            className="text-left font-medium text-text-token-primary transition-colors hover:text-accent-brand"
+          >
+            {row.name}
+          </button>
+          <p className="text-xs text-text-token-secondary">
+            {getContextLine(row.openAlerts, row.lastRead, row.trend)}
+          </p>
+        </div>
+      ),
+    },
+    { key: "totalMeters", header: "METER COUNT", align: "center" },
+    {
+      key: "utilitySplit",
+      header: "UTILITY SPLIT",
+      align: "center",
+      render: (row) => (
+        <span className="text-text-token-secondary">{getUtilitySplitLabel(row.utilitySplit)}</span>
+      ),
+    },
+    { key: "balanceAvg", header: "AVG BALANCE EXPOSURE", align: "center" },
+    {
+      key: "actionResponse",
+      header: "ACTION RESPONSE",
+      align: "center",
+      render: (row) => {
+        const signal = getSiteActionResponseSignal(row.name, operations);
+
+        return (
+          <Badge className={actionResponseBadgeClassNames[signal.tone]}>
+            {signal.label}
+          </Badge>
+        );
+      },
+    },
     {
       key: "openAlerts",
       header: "OPEN ALERTS",
-      sortable: true,
       align: "center",
       render: (row) => (
-        <span className={row.openAlerts > 0 ? "text-status-warning font-medium" : "text-text-token-secondary"}>
-          {row.openAlerts > 0 && <AlertTriangle className="w-3 h-3 inline mr-1" />}
+        <Badge className={`${getAlertBadgeClassName(row.openAlerts)} inline-flex items-center gap-1`}>
+          {row.openAlerts > 0 && <AlertTriangle className="w-3 h-3" />}
           {row.openAlerts}
-        </span>
+        </Badge>
       ),
     },
-    { key: "lastRead", header: "LAST READ", align: "center" },
+    {
+      key: "lastRead",
+      header: "LAST READ",
+      align: "center",
+      render: (row) => {
+        const readState = getReadState(row.lastRead);
+        return <span className={readState.className}>{row.lastRead}</span>;
+      },
+    },
+    {
+      key: "trend",
+      header: "TREND",
+      align: "center",
+      render: (row) => (
+        <Badge className={`${trendBadgeClassNames[row.trend]} text-[0.65rem]`}>
+          {row.trend}
+        </Badge>
+      ),
+    },
   ];
 
   return (
-    <div className="space-y-section">
-      <h2 className="text-heading">Sites</h2>
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <PortfolioBillingCycleContext />
+        <p className="text-micro text-text-token-disabled">PORTFOLIO SITES</p>
+        <h2 className="text-heading">Operational Priority Sites</h2>
+        <p className="text-small text-text-token-secondary">
+          Operational ranking for {getPortfolioBillingCycleContextLabel(billingCycle)}.
+        </p>
+        <div className="inline-flex max-w-full items-center rounded-full border border-surface-border/80 bg-gradient-to-r from-surface-overlay/72 via-surface-raised/84 to-surface-overlay/72 px-4 py-2 shadow-[0_12px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/5 backdrop-blur-md">
+          <span className="text-small text-text-token-primary/88">
+            Prioritised by operational risk, exposure, and data freshness.
+          </span>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-accent-brand/18 bg-gradient-to-r from-accent-brand/10 via-surface-overlay/85 to-surface-raised/78 px-4 py-3.5 shadow-[0_16px_30px_rgba(0,0,0,0.18)] ring-1 ring-white/5 backdrop-blur-md">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-accent-brand shadow-[0_0_0_4px_rgba(242,201,76,0.08),0_0_14px_rgba(242,201,76,0.38)]" />
+              <p className="text-micro text-text-token-disabled">PRIMARY FOCUS</p>
+            </div>
+            <p className="text-sm text-text-token-primary">
+              {prioritySite.name} requires immediate attention due to {prioritySite.openAlerts} open alerts and a {getPriorityReadPhrase(priorityReadLabel)}.
+            </p>
+            {prioritySiteActionSignal.count > 0 && (
+              <p className="text-xs text-text-token-secondary">
+                {prioritySiteActionSignal.label} response{prioritySiteActionSignal.count === 1 ? "" : "s"} already assigned for follow-up.
+              </p>
+            )}
+          </div>
+          <Button
+            size="sm"
+            onClick={() => navigate(`/portfolio/sites/${encodeURIComponent(prioritySite.name)}`)}
+            className="border border-white/10 bg-surface-raised/90 text-text-token-primary shadow-[0_10px_20px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-accent-brand/30 hover:bg-surface-overlay hover:text-white"
+          >
+            Open Site
+            <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
       <DataTable
         columns={columns}
-        data={siteData}
-        rowActions={[
-          { label: "Open site", onClick: (row) => navigate(`/portfolio/sites/${encodeURIComponent(row.name)}`) },
-          { label: "Create Ticket", onClick: (row) => toast.info(`Ticket workflow coming soon for ${row.name}`) },
-        ]}
+        data={rankedSites.map((site, index) => ({ ...site, priorityRank: index + 1 }))}
       />
     </div>
   );

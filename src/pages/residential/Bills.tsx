@@ -140,7 +140,7 @@ const ResidentialBills = () => {
     toast.success("Billing intelligence refreshed");
   };
 
-  const handleViewSupport = () => {
+  const handleViewActionResponse = () => {
     navigate("/residential/support");
   };
 
@@ -277,8 +277,8 @@ const ResidentialBills = () => {
           narrative={sharedIntelligence.narratives.bills}
           actionLabel="Re-analyse Bill"
           onAction={handleReanalyseBill}
-          footerLinkLabel="Need help with this? -> View Support"
-          onFooterLink={handleViewSupport}
+          footerLinkLabel="Need help with this? -> View Action Response"
+          onFooterLink={handleViewActionResponse}
         />
       </div>
 

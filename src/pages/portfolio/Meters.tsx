@@ -1,11 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import KPICard from "@/components/KPICard";
 import DataTable, { type DataTableColumn } from "@/components/DataTable";
+import PortfolioBillingCycleContext from "@/components/portfolio/PortfolioBillingCycleContext";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Zap, Droplets, Flame } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import {
+  getPortfolioBillingCycleContextLabel,
+  usePortfolioBillingCycle,
+} from "@/pages/portfolio/billingCycleData";
 import { allMeters, type MeterRow } from "@/pages/portfolio/siteData";
 
 const typeIcon = (type: string) => {
@@ -34,12 +39,27 @@ const healthBadge = (h: string) => {
 
 const PortfolioMeters = () => {
   const navigate = useNavigate();
+  const billingCycle = usePortfolioBillingCycle();
+  const [searchParams] = useSearchParams();
   const [siteFilter, setSiteFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [healthFilter, setHealthFilter] = useState("all");
   const [stsFilter, setStsFilter] = useState("all");
 
   const sites = [...new Set(allMeters.map((m) => m.site))];
+
+  useEffect(() => {
+    const siteParam = searchParams.get("site");
+    const typeParam = searchParams.get("type");
+
+    if (siteParam && sites.includes(siteParam)) {
+      setSiteFilter(siteParam);
+    }
+
+    if (typeParam && ["Electricity", "Water", "Gas"].includes(typeParam)) {
+      setTypeFilter(typeParam);
+    }
+  }, [searchParams, sites]);
 
   const filtered = allMeters.filter((m) => {
     if (siteFilter !== "all" && m.site !== siteFilter) return false;
@@ -76,21 +96,52 @@ const PortfolioMeters = () => {
     },
   ];
 
-  const online = filtered.filter((m) => m.health === "Active").length;
+  const online = filtered.filter((m) => m.health !== "Critical").length;
   const offline = filtered.filter((m) => m.health === "Critical").length;
-  const sts1 = filtered.filter((m) => m.stsVersion === "STS-1").length;
-  const onlineRate = filtered.length > 0 ? `${Math.round((online / filtered.length) * 100)}%` : "0%";
+  const electricityCount = filtered.filter((m) => m.type === "Electricity").length;
+  const waterCount = filtered.filter((m) => m.type === "Water").length;
+  const gasCount = filtered.filter((m) => m.type === "Gas").length;
 
   const selectClass = "bg-surface-raised border-surface-border text-sm h-9";
 
   return (
     <div className="space-y-section">
+      <div className="space-y-2">
+        <PortfolioBillingCycleContext />
+        <p className="text-small text-text-token-secondary">
+          Meter health and read status for {getPortfolioBillingCycleContextLabel(billingCycle)}.
+        </p>
+      </div>
+
       {/* KPI row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-component">
         <KPICard label="Total Meters" value={String(filtered.length)} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" />
-        <KPICard label="Online" value={onlineRate} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" variant="success" />
-        <KPICard label="Offline" value={String(offline)} trendDirection="up" trendValue="1" trendPeriod="last week" variant="critical" />
-        <KPICard label="STS-1 Legacy" value={String(sts1)} trendDirection="flat" trendValue="0" trendPeriod="—" variant="warning" />
+        <KPICard
+          label="Online"
+          value={String(online)}
+          subtitle={`Out of ${filtered.length} visible meters`}
+          trendDirection="flat"
+          trendValue="0"
+          trendPeriod="current view"
+          variant="success"
+        />
+        <KPICard
+          label="Offline"
+          value={String(offline)}
+          subtitle="Critical offline meters"
+          trendDirection="flat"
+          trendValue="0"
+          trendPeriod="current view"
+          variant="critical"
+        />
+        <KPICard
+          label="Utility Breakdown"
+          value={`${electricityCount} / ${waterCount} / ${gasCount}`}
+          subtitle="Electricity / Water / Gas"
+          trendDirection="flat"
+          trendValue="0"
+          trendPeriod="current view"
+        />
       </div>
 
       {/* Filters */}

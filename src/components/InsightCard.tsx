@@ -67,7 +67,7 @@ const InsightCard = ({
   };
 
   const currentNarrative = narratives[narrativeIndex];
-  const isLong = currentNarrative.length > 200;
+  const isLong = showRegenerate && currentNarrative.length > 200;
   const displayText = !expanded && isLong ? currentNarrative.slice(0, 200) + "…" : currentNarrative;
   const hasSections = sections.length > 0;
 

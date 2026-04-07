@@ -1,8 +1,9 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Building2, BarChart3, Receipt, Zap, ChevronLeft, ChevronRight, LogOut, Sun, Moon, Menu, X } from "lucide-react";
+import { LayoutDashboard, Building2, BarChart3, Receipt, Zap, ClipboardList, ChevronLeft, ChevronRight, LogOut, Sun, Moon, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import PortfolioBillingCycleContext from "@/components/portfolio/PortfolioBillingCycleContext";
 import pecLogo from "@/assets/pec-logo.png";
 import { useTheme, toggleTheme } from "@/hooks/useTheme";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -22,6 +23,7 @@ const sections = [
       { label: "Consumption", icon: BarChart3, path: "/portfolio/consumption" },
       { label: "Billing", icon: Receipt, path: "/portfolio/billing" },
       { label: "Meters", icon: Zap, path: "/portfolio/meters" },
+      { label: "Action Response Centre", icon: ClipboardList, path: "/portfolio/operations" },
     ],
   },
 ];
@@ -32,6 +34,7 @@ const labelMap: Record<string, string> = {
   "/portfolio/consumption": "Consumption",
   "/portfolio/billing": "Billing",
   "/portfolio/meters": "Meters",
+  "/portfolio/operations": "Action Response Centre",
 };
 
 const PortfolioShell = () => {
@@ -141,22 +144,25 @@ const PortfolioShell = () => {
             )}
             <p className="text-small text-text-token-disabled">Portfolio / {pageLabel}</p>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">
-                JD
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-surface-overlay border-surface-border">
-              <DropdownMenuItem onClick={toggleTheme} className="text-text-token-secondary">
-                {theme === "dark" ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
-                {theme === "dark" ? "Light mode" : "Dark mode"}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/login")} className="text-text-token-secondary">
-                <LogOut className="w-4 h-4 mr-2" /> Sign out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-2 md:gap-3">
+            <PortfolioBillingCycleContext interactive className="hidden sm:inline-flex" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">
+                  JD
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-surface-overlay border-surface-border">
+                <DropdownMenuItem onClick={toggleTheme} className="text-text-token-secondary">
+                  {theme === "dark" ? <Sun className="w-4 h-4 mr-2" /> : <Moon className="w-4 h-4 mr-2" />}
+                  {theme === "dark" ? "Light mode" : "Dark mode"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/login")} className="text-text-token-secondary">
+                  <LogOut className="w-4 h-4 mr-2" /> Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
 
         <main className="flex-1 p-mobile md:p-page overflow-y-auto">

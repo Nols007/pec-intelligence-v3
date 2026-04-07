@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { type ReactNode } from "react";
 import { XCircle, AlertTriangle, CheckCircle, Info, X } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 
@@ -31,8 +32,10 @@ interface AlertItemProps extends VariantProps<typeof alertVariants> {
   detail: string;
   meta?: string;
   metaClassName?: string;
-  primaryAction?: { label: string; onClick?: () => void };
+  primaryAction?: { label: string; onClick?: () => void; disabled?: boolean };
+  footerContent?: ReactNode;
   onDismiss?: () => void;
+  dismissLabel?: string;
   className?: string;
 }
 
@@ -43,7 +46,9 @@ const AlertItem = ({
   meta,
   metaClassName,
   primaryAction,
+  footerContent,
   onDismiss,
+  dismissLabel = "Dismiss",
   className,
 }: AlertItemProps) => {
   const config = severityConfig[severity!];
@@ -62,12 +67,15 @@ const AlertItem = ({
           {meta && <p className={cn("mt-1 text-xs", metaClassName ?? "text-white/40")}>{meta}</p>}
           {primaryAction && (
             <div className="flex gap-2 mt-3">
-              <Button size="sm" onClick={primaryAction.onClick}>{primaryAction.label}</Button>
+              <Button size="sm" onClick={primaryAction.onClick} disabled={primaryAction.disabled}>
+                {primaryAction.label}
+              </Button>
               {dismissible && onDismiss && (
-                <Button size="sm" variant="ghost" onClick={onDismiss}>Dismiss</Button>
+                <Button size="sm" variant="ghost" onClick={onDismiss}>{dismissLabel}</Button>
               )}
             </div>
           )}
+          {footerContent && <div className="mt-3">{footerContent}</div>}
         </div>
         {dismissible && onDismiss && !primaryAction && (
           <button onClick={onDismiss} className="text-text-token-disabled hover:text-text-token-primary transition-colors">

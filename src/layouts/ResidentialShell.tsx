@@ -17,7 +17,7 @@ const tabs = [
   { label: "Usage", icon: BarChart3, path: "/residential/usage" },
   { label: "Meters", icon: Zap, path: "/residential/meters" },
   { label: "Bills", icon: CreditCard, path: "/residential/bills" },
-  { label: "Support", icon: MessageCircle, path: "/residential/support" },
+  { label: "Action Response", icon: MessageCircle, path: "/residential/support" },
 ];
 
 const ResidentialShell = () => {
@@ -138,7 +138,7 @@ const ResidentialShell = () => {
               }`}
             >
               <tab.icon className="w-5 h-5" strokeWidth={active ? 2.5 : 1.5} />
-              <span className="text-[0.625rem] font-medium">{tab.label}</span>
+              <span className="text-[0.625rem] font-medium leading-tight text-center">{tab.label}</span>
             </button>
           );
         })}

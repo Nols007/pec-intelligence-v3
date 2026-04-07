@@ -99,7 +99,7 @@ const buildSeedDescription = (ticket: ResidentialSupportTicket) => {
     return "A technician follow-up is already scheduled for this issue.";
   }
 
-  return "This issue is logged and currently being monitored by the support team.";
+  return "This issue is logged and currently being monitored by the response team.";
 };
 
 const buildInitialTickets = (tickets: ResidentialSupportTicket[]): LoggedTicket[] =>
@@ -287,12 +287,12 @@ const ResidentialSupport = () => {
     setTickets([newTicket, ...tickets]);
     setIssue("");
     setDescription("");
-    toast.success("Ticket submitted");
+    toast.success("Action response created");
   };
 
   const handleClearTickets = () => {
     setTickets([]);
-    toast.success("Logged tickets cleared");
+    toast.success("Action response log cleared");
   };
 
   const handleNavigate = (href: "/residential/usage" | "/residential/bills", state?: { focusUtility: UtilityType }) => {
@@ -302,9 +302,9 @@ const ResidentialSupport = () => {
   return (
     <div className="space-y-7">
       <div className="space-y-1">
-        <h1 className="text-heading">Support</h1>
+        <h1 className="text-heading">Action Response Centre</h1>
         <p className="text-small text-text-token-secondary">
-          We&apos;re actively monitoring your utilities. Here&apos;s what needs attention.
+          Track and manage all actions, service requests, and responses for your account.
         </p>
       </div>
 
@@ -325,7 +325,7 @@ const ResidentialSupport = () => {
       </Card>
 
       <div className="space-y-3">
-        <p className={sectionLabelClassName}>TICKET FORM</p>
+        <p className={sectionLabelClassName}>ACTION REQUEST</p>
         <Card className={`border-surface-border bg-surface-raised p-card-pad ${interactiveCardClassName}`}>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -359,14 +359,14 @@ const ResidentialSupport = () => {
                 className={`flex-1 shadow-sm shadow-blue-500/10 ${interactiveActionClassName}`}
                 onClick={handleSubmit}
               >
-                Submit
+                Create Action
               </Button>
               <Button
                 variant="outline"
                 className={`flex-1 border-white/10 bg-white/[0.02] shadow-sm shadow-black/10 ${interactiveActionClassName}`}
                 onClick={handleClearTickets}
               >
-                Clear tickets
+                Clear log
               </Button>
             </div>
           </div>
@@ -375,7 +375,7 @@ const ResidentialSupport = () => {
 
       {tickets.length > 0 && (
         <div className="space-y-3">
-          <p className={sectionLabelClassName}>LOGGED TICKETS</p>
+          <p className={sectionLabelClassName}>ACTION RESPONSE LOG</p>
           <div className="space-y-3">
             {tickets.map((ticket) => {
               const ticketLink = getTicketLink(ticket);
@@ -392,6 +392,8 @@ const ResidentialSupport = () => {
                     <div className="flex items-center gap-2 text-small text-text-token-secondary">
                       <Clock className="h-3 w-3" />
                       <span>{ticket.timestamp}</span>
+                      <span className="text-white/20">•</span>
+                      <span>Source: Residential</span>
                     </div>
                     {ticketLink ? (
                       <button
@@ -508,7 +510,7 @@ const ResidentialSupport = () => {
             <Mail className="h-4 w-4 text-accent-brand" />
             <div>
               <p className="text-body text-text-token-primary">Email</p>
-              <p className={secondaryTextClassName}>Send a detailed query to our support team</p>
+              <p className={secondaryTextClassName}>Send a detailed query to our action response team</p>
             </div>
           </a>
         </div>

@@ -24,6 +24,7 @@ import PortfolioMeters from "@/pages/portfolio/Meters";
 import PortfolioSites from "@/pages/portfolio/Sites";
 import ConsumptionAnalytics from "@/pages/portfolio/Consumption";
 import BillingReports from "@/pages/portfolio/BillingReports";
+import Operations from "@/pages/portfolio/Operations";
 import ExecutiveView from "@/pages/intelligence/ExecutiveView";
 import Watchdog from "@/pages/intelligence/Watchdog";
 import ConnectorManager from "@/pages/intelligence/ConnectorManager";
@@ -66,6 +67,7 @@ const App = () => (
             <Route path="consumption" element={<ConsumptionAnalytics />} />
             <Route path="billing" element={<BillingReports />} />
             <Route path="meters" element={<PortfolioMeters />} />
+            <Route path="operations" element={<Operations />} />
             <Route path="reports" element={<Navigate to="/portfolio/billing" replace />} />
             <Route path="settings" element={<Navigate to="/portfolio" replace />} />
           </Route>
