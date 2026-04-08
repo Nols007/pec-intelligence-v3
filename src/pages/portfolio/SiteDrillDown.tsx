@@ -393,9 +393,9 @@ const SiteDrillDown = () => {
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 rounded-xl border border-surface-border/60 bg-gradient-to-r from-surface-overlay/62 via-surface-raised/62 to-surface-overlay/56 px-4 py-3 shadow-[0_10px_20px_rgba(0,0,0,0.12)] ring-1 ring-white/4 backdrop-blur-md md:flex-row md:items-center md:justify-between">
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 rounded-xl border border-surface-border/60 bg-gradient-to-r from-surface-overlay/62 via-surface-raised/62 to-surface-overlay/56 px-4 py-3.5 shadow-[0_10px_20px_rgba(0,0,0,0.12)] ring-1 ring-white/4 backdrop-blur-md md:flex-row md:items-center md:justify-between">
           <button
             onClick={() => navigate("/portfolio/sites")}
             className="group inline-flex items-center gap-2.5 self-start rounded-full border border-status-info/35 bg-gradient-to-r from-surface-raised/96 to-surface-overlay px-4 py-2.5 text-small font-semibold text-white shadow-[0_14px_26px_rgba(0,0,0,0.22),0_0_18px_rgba(96,165,250,0.1),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all hover:-translate-y-px hover:scale-[1.02] hover:border-status-info/55 hover:brightness-110 hover:shadow-[0_18px_30px_rgba(0,0,0,0.24),0_0_30px_rgba(96,165,250,0.16),inset_0_1px_0_rgba(255,255,255,0.14)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-info/45 focus-visible:ring-offset-0"
@@ -425,7 +425,7 @@ const SiteDrillDown = () => {
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <h1 className="text-heading text-text-token-primary">{name}</h1>
           <PortfolioBillingCycleContext />
         </div>
@@ -446,7 +446,7 @@ const SiteDrillDown = () => {
           <KPICard label="Collection Rate" value={kpiProfile.collectionRate} trendDirection="up" trendValue="0.8%" trendPeriod="previous billing cycle" />
         </>}
         primaryContent={
-          <div className="space-y-3">
+          <div className="space-y-4">
             <p className="text-micro text-text-token-disabled">Operational Priority Meters</p>
             <DataTable
               columns={unitColumns}
@@ -466,8 +466,8 @@ const SiteDrillDown = () => {
           />
         }
         detailSection={
-          <div className="space-y-5">
-            <div className="space-y-3">
+          <div className="space-y-4">
+            <div className="space-y-3.5">
               <p className="text-micro text-text-token-disabled">TOP ALERTS</p>
               {visibleAlerts.length > 0 ? (
                 visibleAlerts.map((alert) => {
@@ -527,9 +527,9 @@ const SiteDrillDown = () => {
             </div>
 
             {siteOpenOperations.length > 0 && (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 <p className="text-micro text-text-token-disabled">ACTIVE ACTION RESPONSES</p>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {siteOpenOperations.map((operation) => {
                     const isHighlighted = highlightedOperationId === operation.id;
 

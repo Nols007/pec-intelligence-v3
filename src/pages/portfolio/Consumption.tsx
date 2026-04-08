@@ -17,7 +17,6 @@ import {
 import { ArrowRight, Flame, TrendingUp, Waves, Zap } from "lucide-react";
 import { toast } from "sonner";
 
-import AnnotationMarker from "@/components/AnnotationMarker";
 import InsightCard from "@/components/InsightCard";
 import KPICard from "@/components/KPICard";
 import PortfolioActionModal, {
@@ -56,7 +55,7 @@ import {
   usePortfolioBillingCycle,
   type PortfolioBillingCycle,
 } from "@/pages/portfolio/billingCycleData";
-import { portfolioUtilityCounts, siteData } from "@/pages/portfolio/siteData";
+import { siteData } from "@/pages/portfolio/siteData";
 
 const utilityOptions = ["Electricity", "Water", "Gas"] as const;
 const viewOptions = ["Trend", "Cycle Comparison", "Source Split"] as const;
@@ -752,6 +751,210 @@ const getPeriodData = (trendData: TrendPoint[], billingCycle: PortfolioBillingCy
   return trendData;
 };
 
+const getEarlierCycleTotal = (investigation: UtilityInvestigation) =>
+  investigation.trendData[investigation.trendData.length - 4]?.total ??
+  Math.round(investigation.previousCycleTotal * 0.96);
+
+const buildPreviousCycleSourceSplit = (
+  sourceSplit?: UtilityInvestigation["sourceSplit"],
+) => {
+  if (!sourceSplit?.length) return undefined;
+
+  const previousCycle = sourceSplit[0];
+
+  return [
+    {
+      label: "Earlier Cycle",
+      t1: Math.round(previousCycle.t1 * 0.97),
+      t2: Math.round(previousCycle.t2 * 0.84),
+      solar: Math.max(0, Math.round(previousCycle.solar * 0.92)),
+    },
+    {
+      ...previousCycle,
+      label: "Previous Cycle",
+    },
+  ];
+};
+
+const buildLastThreeCycleSourceSplit = (
+  sourceSplit?: UtilityInvestigation["sourceSplit"],
+) => {
+  if (!sourceSplit?.length) return undefined;
+
+  const previousCycle = sourceSplit[0];
+  const currentCycle = sourceSplit[sourceSplit.length - 1];
+
+  return [
+    {
+      label: "Prior 3 Cycles",
+      t1: Math.round(previousCycle.t1 * 2.05),
+      t2: Math.round(previousCycle.t2 * 1.7),
+      solar: Math.round(previousCycle.solar * 1.85),
+    },
+    {
+      label: "Last 3 Cycles",
+      t1: previousCycle.t1 + currentCycle.t1,
+      t2: previousCycle.t2 + currentCycle.t2,
+      solar: previousCycle.solar + currentCycle.solar,
+    },
+  ];
+};
+
+const buildCycleScopedInvestigation = ({
+  siteName,
+  utility,
+  billingCycle,
+  investigation,
+}: {
+  siteName: string;
+  utility: UtilityType;
+  billingCycle: PortfolioBillingCycle;
+  investigation: UtilityInvestigation;
+}): UtilityInvestigation => {
+  if (billingCycle === "Current Billing Cycle") {
+    return {
+      ...investigation,
+      trendData: getPeriodData(investigation.trendData, billingCycle),
+    };
+  }
+
+  const earlierCycleTotal = getEarlierCycleTotal(investigation);
+
+  if (billingCycle === "Previous Billing Cycle") {
+    const previousTrend = getPeriodData(investigation.trendData, billingCycle);
+    const cycleTotal = investigation.previousCycleTotal;
+    const comparisonTotal = earlierCycleTotal;
+    const abnormalIndicator = utility === "Electricity"
+      ? "Contained source pressure"
+      : utility === "Water"
+        ? "Baseline drift"
+        : "Stable signal";
+    const abnormalDetail = utility === "Electricity"
+      ? "Previous-cycle demand sat closer to baseline with lower generator escalation."
+      : utility === "Water"
+        ? "Previous-cycle flow remained contained but still above the earlier baseline."
+        : "Previous-cycle gas demand remained controlled across the billing period.";
+    const recommendedFocus = utility === "Electricity"
+      ? "Validate source mix"
+      : utility === "Water"
+        ? "Check variance source"
+        : "Maintain monitoring";
+    const focusDetail = utility === "Electricity"
+      ? `Confirm whether ${siteName} required the previous-cycle source mix before escalating the current variance.`
+      : utility === "Water"
+        ? `Confirm which water source drove the previous-cycle uplift before stepping into field escalation at ${siteName}.`
+        : `Use the previous-cycle gas profile as a stable reference point for ${siteName}.`;
+    const whatMattersNow = utility === "Electricity"
+      ? "This establishes whether the current-cycle shift is a new issue or a continuation of earlier source pressure."
+      : utility === "Water"
+        ? "This clarifies whether the current water movement is a new abnormality or a carry-over from the previous cycle."
+        : "This confirms gas remains a lower-intensity investigation layer for the site.";
+    const suggestedNextStep = utility === "Electricity"
+      ? "Use the previous-cycle source mix as the reference point before escalating the current electricity movement."
+      : utility === "Water"
+        ? "Use the previous-cycle variance source as the reference point before escalating the current water movement."
+        : "Keep gas in monitor mode and use the previous cycle only as a stability check.";
+    const chartNarrative = utility === "Electricity"
+      ? "The previous cycle shows a steadier source profile, with generator dependence lower than the current cycle."
+      : utility === "Water"
+        ? "The previous cycle remained closer to baseline and provides a cleaner comparison point."
+        : "The previous gas cycle remained stable and low-volatility.";
+
+    return {
+      ...investigation,
+      currentCycleTotal: cycleTotal,
+      previousCycleTotal: comparisonTotal,
+      abnormalIndicator,
+      abnormalDetail,
+      recommendedFocus,
+      focusDetail,
+      whatChanged: `${utility} closed the previous billing cycle at ${formatVolume(cycleTotal, investigation.unit)}, compared with ${formatVolume(comparisonTotal, investigation.unit)} in the earlier cycle.`,
+      whatMattersNow,
+      suggestedNextStep,
+      chartNarrative,
+      anomalyBadges: [
+        { label: "Previous cycle", tone: "stable" },
+        { label: utility === "Electricity" ? "Baseline check" : "Reference view", tone: investigation.anomalyTone === "critical" ? "warning" : "stable" },
+      ],
+      trendData: previousTrend,
+      cycleComparison: [
+        { label: "Earlier Cycle", total: comparisonTotal },
+        { label: "Previous Cycle", total: cycleTotal },
+      ],
+      sourceSplit: utility === "Electricity"
+        ? buildPreviousCycleSourceSplit(investigation.sourceSplit)
+        : undefined,
+    };
+  }
+
+  const oldestReferenceTotal =
+    investigation.trendData[0]?.total ?? Math.round(earlierCycleTotal * 0.95);
+  const cycleTotal = investigation.currentCycleTotal + investigation.previousCycleTotal + earlierCycleTotal;
+  const comparisonTotal =
+    investigation.previousCycleTotal + earlierCycleTotal + oldestReferenceTotal;
+  const abnormalIndicator = utility === "Electricity"
+    ? (investigation.anomalyTone === "improving" ? "Contained multi-cycle trend" : "Sustained uplift")
+    : utility === "Water"
+      ? (investigation.anomalyTone === "improving" ? "Improving multi-cycle profile" : "Sustained variance")
+      : "Stable multi-cycle profile";
+  const abnormalDetail = utility === "Electricity"
+    ? "The last three billing cycles show whether the electricity shift is sustained rather than isolated."
+    : utility === "Water"
+      ? "The last three billing cycles clarify whether the water uplift is structural or temporary."
+      : "The last three billing cycles confirm gas remains a controlled supporting load.";
+  const recommendedFocus = utility === "Electricity"
+    ? "Multi-cycle demand pattern"
+    : utility === "Water"
+      ? "Multi-cycle flow pattern"
+      : "Multi-cycle monitoring";
+  const focusDetail = utility === "Electricity"
+    ? `Confirm whether ${siteName} is carrying a sustained electricity uplift across multiple billing cycles.`
+    : utility === "Water"
+      ? `Confirm whether ${siteName} is carrying repeated water variance across multiple billing cycles.`
+      : `Use the multi-cycle gas view to confirm the site remains operationally stable.`;
+  const whatMattersNow = utility === "Electricity"
+    ? "This shows whether the current electricity issue is isolated or part of a sustained portfolio exposure pattern."
+    : utility === "Water"
+      ? "This shows whether water pressure is recurring enough to justify stronger operational follow-up."
+      : "This confirms gas remains secondary to the site’s primary operational risks.";
+  const suggestedNextStep = utility === "Electricity"
+    ? "Use the multi-cycle view to confirm whether the current electricity uplift needs sustained operational intervention."
+    : utility === "Water"
+      ? "Use the multi-cycle flow pattern to decide whether the current water issue needs escalation."
+      : "Continue monitoring gas while keeping operational focus on higher-risk utilities.";
+  const chartNarrative = utility === "Electricity"
+    ? "The last three billing cycles show a broader electricity pattern, separating sustained uplift from short-cycle volatility."
+    : utility === "Water"
+      ? "The last three billing cycles give a broader view of whether the water movement is becoming structural."
+      : "The last three billing cycles keep gas in context as a stable supporting load.";
+
+  return {
+    ...investigation,
+    currentCycleTotal: cycleTotal,
+    previousCycleTotal: comparisonTotal,
+    abnormalIndicator,
+    abnormalDetail,
+    recommendedFocus,
+    focusDetail,
+    whatChanged: `${utility} totalled ${formatVolume(cycleTotal, investigation.unit)} across the last three billing cycles, compared with ${formatVolume(comparisonTotal, investigation.unit)} in the prior reference window.`,
+    whatMattersNow,
+    suggestedNextStep,
+    chartNarrative,
+    anomalyBadges: [
+      { label: "Last 3 cycles", tone: "stable" },
+      { label: utility === "Electricity" ? "Sustained view" : "Pattern check", tone: investigation.anomalyTone === "improving" ? "improving" : "warning" },
+    ],
+    trendData: getPeriodData(investigation.trendData, billingCycle),
+    cycleComparison: [
+      { label: "Prior 3 Cycles", total: comparisonTotal },
+      { label: "Last 3 Cycles", total: cycleTotal },
+    ],
+    sourceSplit: utility === "Electricity"
+      ? buildLastThreeCycleSourceSplit(investigation.sourceSplit)
+      : undefined,
+  };
+};
+
 const roundBaselineValue = (value: number) => {
   if (value >= 1000) return Math.round(value / 100) * 100;
   if (value >= 100) return Math.round(value / 10) * 10;
@@ -977,18 +1180,26 @@ const ConsumptionAnalytics = () => {
   const [drawerContextLabel, setDrawerContextLabel] = useState<string>("Trend");
   const [actionModalState, setActionModalState] = useState<ActionModalState | null>(null);
 
+  const selectedSiteRecord = siteData.find((site) => site.name === selectedSite);
   const selectedSiteBlueprint =
     consumptionBlueprint[selectedSite] ?? consumptionBlueprint["Centurion Mall"];
-  const selectedInvestigation =
+  const baseInvestigation =
     selectedSiteBlueprint[selectedUtility] ?? selectedSiteBlueprint.Electricity;
-  const trendData = useMemo(
-    () => getPeriodData(selectedInvestigation.trendData, billingCycle),
-    [billingCycle, selectedInvestigation.trendData],
+  const selectedInvestigation = useMemo(
+    () =>
+      buildCycleScopedInvestigation({
+        siteName: selectedSite,
+        utility: selectedUtility,
+        billingCycle,
+        investigation: baseInvestigation,
+      }),
+    [baseInvestigation, billingCycle, selectedSite, selectedUtility],
   );
+  const trendData = selectedInvestigation.trendData;
   const safeTrendData =
     trendData.length > 0
       ? trendData
-      : getPeriodData(selectedInvestigation.trendData, "Current Billing Cycle");
+      : getPeriodData(baseInvestigation.trendData, "Current Billing Cycle");
 
   const relevantResponses = useMemo(
     () =>
@@ -1023,12 +1234,33 @@ const ConsumptionAnalytics = () => {
     selectedUtility === "Electricity"
       ? getElectricitySourceContext(selectedInvestigation)
       : null;
-  const utilityMeterCount = portfolioUtilityCounts[selectedUtility];
+  const selectedSiteUtilityMeterCount =
+    selectedSiteRecord?.utilitySplit[selectedUtility] ?? 0;
   const possibleDrivers = getPossibleDrivers(
     selectedSite,
     selectedUtility,
     selectedInvestigation,
   );
+  const cycleTotalCardLabel = billingCycle === "Current Billing Cycle"
+    ? "Current Cycle Total"
+    : billingCycle === "Previous Billing Cycle"
+      ? "Previous Cycle Total"
+      : "Last 3 Cycle Total";
+  const varianceCardLabel = billingCycle === "Current Billing Cycle"
+    ? "Variance vs Previous Cycle"
+    : billingCycle === "Previous Billing Cycle"
+      ? "Variance vs Earlier Cycle"
+      : "Variance vs Prior 3 Cycles";
+  const cycleTrendPeriod = billingCycle === "Current Billing Cycle"
+    ? "current cycle"
+    : billingCycle === "Previous Billing Cycle"
+      ? "previous cycle"
+      : "last 3 cycles";
+  const varianceComparisonPeriod = billingCycle === "Current Billing Cycle"
+    ? "previous cycle"
+    : billingCycle === "Previous Billing Cycle"
+      ? "earlier cycle"
+      : "prior 3 cycles";
 
   const openInvestigationDrawer = (contextLabel: string) => {
     setDrawerContextLabel(contextLabel);
@@ -1301,20 +1533,20 @@ const ConsumptionAnalytics = () => {
   return (
     <div className="space-y-section">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <h2 className="text-heading">Consumption</h2>
-          <p className="max-w-3xl text-small text-text-token-secondary">
-            Investigate utility movement through trend analysis, source-level insight, and
-            the next operational response for {getPortfolioBillingCycleContextLabel(billingCycle)}.
+          <p className="max-w-3xl text-small leading-6 text-text-token-secondary">
+            Investigate utility movement through trend, source insight, and the next
+            operational response for {getPortfolioBillingCycleContextLabel(billingCycle)}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1 self-start rounded-lg border border-surface-border bg-surface-raised p-1">
+        <div className="flex flex-wrap gap-1 self-start rounded-full border border-surface-border/80 bg-surface-overlay/60 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           {portfolioBillingCycles.map((value) => (
             <Button
               key={value}
               size="sm"
               variant={billingCycle === value ? "default" : "ghost"}
-              className="h-7 whitespace-nowrap text-xs"
+              className="h-7 whitespace-nowrap rounded-full px-3 text-xs"
               onClick={() => setPortfolioBillingCycle(value)}
             >
               {value}
@@ -1323,8 +1555,8 @@ const ConsumptionAnalytics = () => {
         </div>
       </div>
 
-      <Card className="border-surface-border bg-surface-raised p-4 shadow-none">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <Card className="border-surface-border bg-surface-raised/92 p-card-pad shadow-none">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="space-y-2">
             <p className="text-micro text-text-token-disabled">SITE</p>
             <Select value={selectedSite} onValueChange={setSelectedSite}>
@@ -1378,19 +1610,19 @@ const ConsumptionAnalytics = () => {
 
       <div className="grid grid-cols-2 gap-component lg:grid-cols-4">
         <KPICard
-          label="Current Cycle Total"
+          label={cycleTotalCardLabel}
           value={selectedInvestigation.currentCycleTotal.toLocaleString("en-ZA")}
           unit={selectedInvestigation.unit}
-          subtitle={`${selectedSite} ${selectedUtility.toLowerCase()} review · ${utilityMeterCount} meters`}
+          subtitle={`${selectedSite} ${selectedUtility.toLowerCase()} review · ${selectedSiteUtilityMeterCount} meters`}
           trendDirection="flat"
           trendValue=""
-          trendPeriod="current cycle"
+          trendPeriod={cycleTrendPeriod}
           trendLabel={`${billingCycle} under review`}
           icon={UtilityIcon}
           iconClassName={utilityMeta[selectedUtility].color}
         />
         <KPICard
-          label="Variance vs Previous Cycle"
+          label={varianceCardLabel}
           value={formatVariancePercent(
             selectedInvestigation.currentCycleTotal,
             selectedInvestigation.previousCycleTotal,
@@ -1404,11 +1636,11 @@ const ConsumptionAnalytics = () => {
             selectedInvestigation.currentCycleTotal,
             selectedInvestigation.previousCycleTotal,
           )}
-          trendPeriod="previous cycle"
+          trendPeriod={varianceComparisonPeriod}
           trendLabel={`${formatVariancePercent(
             selectedInvestigation.currentCycleTotal,
             selectedInvestigation.previousCycleTotal,
-          )} vs previous cycle`}
+          )} vs ${varianceComparisonPeriod}`}
           trendTone={varianceTone}
           variant={getCardVariant(selectedInvestigation.anomalyTone)}
         />
@@ -1438,13 +1670,13 @@ const ConsumptionAnalytics = () => {
 
       <div className="grid grid-cols-1 gap-component lg:grid-cols-[1fr_380px]">
         <Card className="border-surface-border bg-surface-raised p-card-pad shadow-none">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <p className="text-micro text-text-token-disabled">INVESTIGATION VIEW</p>
                 <h3 className="text-base font-medium text-text-token-primary">{selectedView}</h3>
                 <p className="text-small text-text-token-secondary">
-                  {selectedSite} · {selectedUtility} · {utilityMeterCount} meters · {getPortfolioBillingCycleContextLabel(billingCycle)}
+                  {selectedSite} · {selectedUtility} · {selectedSiteUtilityMeterCount} meters · {getPortfolioBillingCycleContextLabel(billingCycle)}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Badge className={viewToneClassNames[baselineContext.tone]}>
@@ -1469,7 +1701,7 @@ const ConsumptionAnalytics = () => {
               </div>
             </div>
 
-            <p className="text-small text-text-token-secondary">
+            <p className="max-w-3xl text-small leading-6 text-text-token-secondary">
               {selectedInvestigation.chartNarrative}
             </p>
 
@@ -1526,7 +1758,7 @@ const ConsumptionAnalytics = () => {
           </div>
         </Card>
 
-        <div className="space-y-3">
+        <div className="space-y-5">
           <InsightCard
             title="Investigation Summary"
             narratives={[]}
@@ -1564,33 +1796,28 @@ const ConsumptionAnalytics = () => {
             actionsLabel="NEXT ACTION"
             className="border border-surface-border/80 bg-surface-raised shadow-none"
             paddingClassName="px-5 py-4"
+            sectionsClassName="space-y-5"
+            sectionClassName="space-y-1.5"
+            sectionTitleClassName="text-[0.68rem] uppercase tracking-[0.16em] text-text-token-disabled"
+            sectionDetailClassName="mt-0 text-sm leading-6 text-text-token-secondary"
             actionButtonClassName="w-full justify-between border-accent-brand/30 bg-transparent text-accent-brand shadow-none hover:bg-accent-brand/10 hover:text-white"
           />
 
           {activeResponse ? (
-            <Card className="border-status-info/20 bg-status-info/8 p-4 shadow-none">
-              <p className="text-micro text-text-token-disabled">ACTIVE RESPONSE</p>
-              <p className="mt-2 text-sm font-medium text-text-token-primary">
+            <Card className="border-status-info/20 bg-status-info/8 p-card-pad shadow-none">
+              <div className="space-y-1.5">
+                <p className="text-micro text-text-token-disabled">ACTIVE RESPONSE</p>
+                <p className="text-sm font-medium text-text-token-primary">
                 {activeResponse.actionType} · {activeResponse.status}
-              </p>
-              <p className="mt-1 text-xs text-text-token-secondary">
-                {activeResponse.team} · {activeResponse.preferredTiming}
-              </p>
+                </p>
+                <p className="text-xs leading-5 text-text-token-secondary">
+                  {activeResponse.team} · {activeResponse.preferredTiming}
+                </p>
+              </div>
             </Card>
           ) : null}
         </div>
       </div>
-
-      <AnnotationMarker
-        annotations={[
-          {
-            title: "Source Fidelity",
-            complexity: "critical" as const,
-            description:
-              "Electricity investigations blend T1 municipal, T2 generator, and solar recovery where available. Water and gas remain single-source investigations anchored on trend and cycle variance.",
-          },
-        ]}
-      />
 
       <Sheet open={investigationDrawerOpen} onOpenChange={setInvestigationDrawerOpen}>
         <SheetContent

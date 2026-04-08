@@ -89,8 +89,8 @@ const PortfolioSites = () => {
         <Badge
           className={
             row.priorityRank === 1
-              ? "bg-accent-brand text-white border-accent-brand/80"
-              : "bg-surface-overlay text-text-token-secondary border-surface-border"
+              ? "bg-accent-brand text-[0.65rem] text-white border-accent-brand/80"
+              : "bg-surface-overlay text-[0.65rem] text-text-token-secondary border-surface-border"
           }
         >
           {row.priorityRank}
@@ -108,7 +108,7 @@ const PortfolioSites = () => {
           >
             {row.name}
           </button>
-          <p className="text-xs text-text-token-secondary">
+          <p className="text-xs leading-5 text-text-token-secondary">
             {getContextLine(row.openAlerts, row.lastRead, row.trend)}
           </p>
         </div>
@@ -132,7 +132,7 @@ const PortfolioSites = () => {
         const signal = getSiteActionResponseSignal(row.name, operations);
 
         return (
-          <Badge className={actionResponseBadgeClassNames[signal.tone]}>
+          <Badge className={`${actionResponseBadgeClassNames[signal.tone]} text-[0.65rem]`}>
             {signal.label}
           </Badge>
         );
@@ -171,29 +171,29 @@ const PortfolioSites = () => {
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-2">
+    <div className="space-y-6">
+      <div className="space-y-2.5">
         <PortfolioBillingCycleContext />
         <p className="text-micro text-text-token-disabled">PORTFOLIO SITES</p>
         <h2 className="text-heading">Operational Priority Sites</h2>
-        <p className="text-small text-text-token-secondary">
+        <p className="text-small leading-6 text-text-token-secondary">
           Operational ranking for {getPortfolioBillingCycleContextLabel(billingCycle)}.
         </p>
-        <div className="inline-flex max-w-full items-center rounded-full border border-surface-border/80 bg-gradient-to-r from-surface-overlay/72 via-surface-raised/84 to-surface-overlay/72 px-4 py-2 shadow-[0_12px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/5 backdrop-blur-md">
-          <span className="text-small text-text-token-primary/88">
+        <div className="inline-flex max-w-full items-center rounded-full border border-surface-border/80 bg-gradient-to-r from-surface-overlay/72 via-surface-raised/84 to-surface-overlay/72 px-3.5 py-1.5 shadow-[0_12px_24px_rgba(0,0,0,0.16)] ring-1 ring-white/5 backdrop-blur-md">
+          <span className="text-small leading-5 text-text-token-primary/88">
             Prioritised by operational risk, exposure, and data freshness.
           </span>
         </div>
       </div>
 
-      <div className="rounded-xl border border-accent-brand/18 bg-gradient-to-r from-accent-brand/10 via-surface-overlay/85 to-surface-raised/78 px-4 py-3.5 shadow-[0_16px_30px_rgba(0,0,0,0.18)] ring-1 ring-white/5 backdrop-blur-md">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1">
+      <div className="rounded-xl border border-accent-brand/18 bg-gradient-to-r from-accent-brand/10 via-surface-overlay/85 to-surface-raised/78 px-4 py-4 shadow-[0_16px_30px_rgba(0,0,0,0.18)] ring-1 ring-white/5 backdrop-blur-md">
+        <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-accent-brand shadow-[0_0_0_4px_rgba(242,201,76,0.08),0_0_14px_rgba(242,201,76,0.38)]" />
               <p className="text-micro text-text-token-disabled">PRIMARY FOCUS</p>
             </div>
-            <p className="text-sm text-text-token-primary">
+            <p className="max-w-2xl text-sm leading-6 text-text-token-primary">
               {prioritySite.name} requires immediate attention due to {prioritySite.openAlerts} open alerts and a {getPriorityReadPhrase(priorityReadLabel)}.
             </p>
             {prioritySiteActionSignal.count > 0 && (
@@ -205,7 +205,7 @@ const PortfolioSites = () => {
           <Button
             size="sm"
             onClick={() => navigate(`/portfolio/sites/${encodeURIComponent(prioritySite.name)}`)}
-            className="border border-white/10 bg-surface-raised/90 text-text-token-primary shadow-[0_10px_20px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-accent-brand/30 hover:bg-surface-overlay hover:text-white"
+            className="self-start border border-white/10 bg-surface-raised/90 text-text-token-primary shadow-[0_10px_20px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.05)] hover:border-accent-brand/30 hover:bg-surface-overlay hover:text-white"
           >
             Open Site
             <ArrowRight className="ml-1.5 h-3.5 w-3.5" />

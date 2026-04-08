@@ -29,6 +29,10 @@ interface InsightCardProps {
   actionButtonClassName?: string;
   primaryActionButtonClassName?: string;
   paddingClassName?: string;
+  sectionsClassName?: string;
+  sectionClassName?: string;
+  sectionTitleClassName?: string;
+  sectionDetailClassName?: string;
   className?: string;
 }
 
@@ -46,6 +50,10 @@ const InsightCard = ({
   actionButtonClassName,
   primaryActionButtonClassName,
   paddingClassName = "p-card-pad",
+  sectionsClassName,
+  sectionClassName,
+  sectionTitleClassName,
+  sectionDetailClassName,
   className,
 }: InsightCardProps) => {
   const [narrativeIndex, setNarrativeIndex] = useState(0);
@@ -99,14 +107,14 @@ const InsightCard = ({
       {/* Narrative */}
       <div className={cn("pt-4", paddingClassName)}>
         {hasSections ? (
-          <div className="space-y-3">
+          <div className={cn("space-y-3", sectionsClassName)}>
             {sections.map((section) => (
-              <div key={section.title}>
-                <p className="text-xs text-white/40 flex items-center gap-1.5">
+              <div key={section.title} className={sectionClassName}>
+                <p className={cn("flex items-center gap-1.5 text-xs text-white/40", sectionTitleClassName)}>
                   {section.icon ? <span className="shrink-0">{section.icon}</span> : null}
                   {section.title}
                 </p>
-                <p className="mt-1 text-sm text-white/70 leading-relaxed">
+                <p className={cn("mt-1 text-sm leading-relaxed text-white/70", sectionDetailClassName)}>
                   {section.detail}
                 </p>
               </div>

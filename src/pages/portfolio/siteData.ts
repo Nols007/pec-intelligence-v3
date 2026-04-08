@@ -1,6 +1,7 @@
 export type UtilityType = "Electricity" | "Water" | "Gas";
 export type MeterHealth = "Active" | "Warning" | "Critical";
 export type BillingStatus = "Paid" | "Outstanding" | "Disputed";
+export type UtilityMeasureUnit = "kWh" | "kL" | "GJ";
 
 export interface UtilitySplit {
   Electricity: number;
@@ -37,6 +38,15 @@ export interface PortfolioBillingRow {
   amountValue: number;
   previousCycleAmountValue: number;
   status: BillingStatus;
+}
+
+export interface PortfolioUtilityUsageRow {
+  site: string;
+  type: UtilityType;
+  period: string;
+  totalValue: number;
+  previousCycleTotalValue: number;
+  unit: UtilityMeasureUnit;
 }
 
 const baseSiteRows = [
@@ -210,6 +220,56 @@ export const portfolioBillingRows: PortfolioBillingRow[] = [
   { site: "Parkview Estate", type: "Electricity", period: "Mar 2026", amountValue: 38600, previousCycleAmountValue: 40100, status: "Paid" },
   { site: "Parkview Estate", type: "Water", period: "Mar 2026", amountValue: 11400, previousCycleAmountValue: 11800, status: "Paid" },
   { site: "Parkview Estate", type: "Gas", period: "Mar 2026", amountValue: 5400, previousCycleAmountValue: 5200, status: "Paid" },
+];
+
+export const portfolioUtilityUsageRows: PortfolioUtilityUsageRow[] = [
+  { site: "Sandton Office Park", type: "Electricity", period: "Jan 2026", totalValue: 3720, previousCycleTotalValue: 3300, unit: "kWh" },
+  { site: "Sandton Office Park", type: "Water", period: "Jan 2026", totalValue: 450, previousCycleTotalValue: 420, unit: "kL" },
+  { site: "Sandton Office Park", type: "Gas", period: "Jan 2026", totalValue: 30, previousCycleTotalValue: 28, unit: "GJ" },
+  { site: "Centurion Mall", type: "Electricity", period: "Jan 2026", totalValue: 5980, previousCycleTotalValue: 5600, unit: "kWh" },
+  { site: "Centurion Mall", type: "Water", period: "Jan 2026", totalValue: 690, previousCycleTotalValue: 620, unit: "kL" },
+  { site: "Centurion Mall", type: "Gas", period: "Jan 2026", totalValue: 85, previousCycleTotalValue: 78, unit: "GJ" },
+  { site: "Rosebank Heights", type: "Electricity", period: "Jan 2026", totalValue: 1780, previousCycleTotalValue: 1720, unit: "kWh" },
+  { site: "Rosebank Heights", type: "Water", period: "Jan 2026", totalValue: 255, previousCycleTotalValue: 240, unit: "kL" },
+  { site: "Rosebank Heights", type: "Gas", period: "Jan 2026", totalValue: 13, previousCycleTotalValue: 12, unit: "GJ" },
+  { site: "Greenfields Complex", type: "Electricity", period: "Jan 2026", totalValue: 2110, previousCycleTotalValue: 2050, unit: "kWh" },
+  { site: "Greenfields Complex", type: "Water", period: "Jan 2026", totalValue: 340, previousCycleTotalValue: 360, unit: "kL" },
+  { site: "Greenfields Complex", type: "Gas", period: "Jan 2026", totalValue: 10, previousCycleTotalValue: 9, unit: "GJ" },
+  { site: "Parkview Estate", type: "Electricity", period: "Jan 2026", totalValue: 1080, previousCycleTotalValue: 1180, unit: "kWh" },
+  { site: "Parkview Estate", type: "Water", period: "Jan 2026", totalValue: 146, previousCycleTotalValue: 150, unit: "kL" },
+  { site: "Parkview Estate", type: "Gas", period: "Jan 2026", totalValue: 16, previousCycleTotalValue: 15, unit: "GJ" },
+
+  { site: "Sandton Office Park", type: "Electricity", period: "Feb 2026", totalValue: 3890, previousCycleTotalValue: 3720, unit: "kWh" },
+  { site: "Sandton Office Park", type: "Water", period: "Feb 2026", totalValue: 455, previousCycleTotalValue: 450, unit: "kL" },
+  { site: "Sandton Office Park", type: "Gas", period: "Feb 2026", totalValue: 31, previousCycleTotalValue: 30, unit: "GJ" },
+  { site: "Centurion Mall", type: "Electricity", period: "Feb 2026", totalValue: 5980, previousCycleTotalValue: 5980, unit: "kWh" },
+  { site: "Centurion Mall", type: "Water", period: "Feb 2026", totalValue: 700, previousCycleTotalValue: 690, unit: "kL" },
+  { site: "Centurion Mall", type: "Gas", period: "Feb 2026", totalValue: 88, previousCycleTotalValue: 85, unit: "GJ" },
+  { site: "Rosebank Heights", type: "Electricity", period: "Feb 2026", totalValue: 1780, previousCycleTotalValue: 1780, unit: "kWh" },
+  { site: "Rosebank Heights", type: "Water", period: "Feb 2026", totalValue: 272, previousCycleTotalValue: 255, unit: "kL" },
+  { site: "Rosebank Heights", type: "Gas", period: "Feb 2026", totalValue: 13, previousCycleTotalValue: 13, unit: "GJ" },
+  { site: "Greenfields Complex", type: "Electricity", period: "Feb 2026", totalValue: 2240, previousCycleTotalValue: 2110, unit: "kWh" },
+  { site: "Greenfields Complex", type: "Water", period: "Feb 2026", totalValue: 338, previousCycleTotalValue: 340, unit: "kL" },
+  { site: "Greenfields Complex", type: "Gas", period: "Feb 2026", totalValue: 10, previousCycleTotalValue: 10, unit: "GJ" },
+  { site: "Parkview Estate", type: "Electricity", period: "Feb 2026", totalValue: 1060, previousCycleTotalValue: 1080, unit: "kWh" },
+  { site: "Parkview Estate", type: "Water", period: "Feb 2026", totalValue: 146, previousCycleTotalValue: 146, unit: "kL" },
+  { site: "Parkview Estate", type: "Gas", period: "Feb 2026", totalValue: 17, previousCycleTotalValue: 16, unit: "GJ" },
+
+  { site: "Sandton Office Park", type: "Electricity", period: "Mar 2026", totalValue: 4200, previousCycleTotalValue: 3890, unit: "kWh" },
+  { site: "Sandton Office Park", type: "Water", period: "Mar 2026", totalValue: 490, previousCycleTotalValue: 455, unit: "kL" },
+  { site: "Sandton Office Park", type: "Gas", period: "Mar 2026", totalValue: 34, previousCycleTotalValue: 31, unit: "GJ" },
+  { site: "Centurion Mall", type: "Electricity", period: "Mar 2026", totalValue: 6400, previousCycleTotalValue: 5980, unit: "kWh" },
+  { site: "Centurion Mall", type: "Water", period: "Mar 2026", totalValue: 760, previousCycleTotalValue: 700, unit: "kL" },
+  { site: "Centurion Mall", type: "Gas", period: "Mar 2026", totalValue: 96, previousCycleTotalValue: 88, unit: "GJ" },
+  { site: "Rosebank Heights", type: "Electricity", period: "Mar 2026", totalValue: 1800, previousCycleTotalValue: 1780, unit: "kWh" },
+  { site: "Rosebank Heights", type: "Water", period: "Mar 2026", totalValue: 280, previousCycleTotalValue: 272, unit: "kL" },
+  { site: "Rosebank Heights", type: "Gas", period: "Mar 2026", totalValue: 14, previousCycleTotalValue: 13, unit: "GJ" },
+  { site: "Greenfields Complex", type: "Electricity", period: "Mar 2026", totalValue: 2100, previousCycleTotalValue: 2240, unit: "kWh" },
+  { site: "Greenfields Complex", type: "Water", period: "Mar 2026", totalValue: 310, previousCycleTotalValue: 338, unit: "kL" },
+  { site: "Greenfields Complex", type: "Gas", period: "Mar 2026", totalValue: 11, previousCycleTotalValue: 10, unit: "GJ" },
+  { site: "Parkview Estate", type: "Electricity", period: "Mar 2026", totalValue: 980, previousCycleTotalValue: 1060, unit: "kWh" },
+  { site: "Parkview Estate", type: "Water", period: "Mar 2026", totalValue: 140, previousCycleTotalValue: 146, unit: "kL" },
+  { site: "Parkview Estate", type: "Gas", period: "Mar 2026", totalValue: 18, previousCycleTotalValue: 17, unit: "GJ" },
 ];
 
 export const getUtilitySplitLabel = (utilitySplit: UtilitySplit) =>

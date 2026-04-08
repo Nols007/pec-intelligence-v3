@@ -14,9 +14,9 @@ import {
 import { allMeters, type MeterRow } from "@/pages/portfolio/siteData";
 
 const typeIcon = (type: string) => {
-  if (type === "Electricity") return <Zap className="w-3 h-3 inline mr-1" />;
-  if (type === "Water") return <Droplets className="w-3 h-3 inline mr-1" />;
-  return <Flame className="w-3 h-3 inline mr-1" />;
+  if (type === "Electricity") return <Zap className="h-3 w-3" />;
+  if (type === "Water") return <Droplets className="h-3 w-3" />;
+  return <Flame className="h-3 w-3" />;
 };
 
 const readColor = (lastRead: string) => {
@@ -73,7 +73,16 @@ const PortfolioMeters = () => {
     { key: "meterId", header: "METER ID", sortable: true },
     { key: "site", header: "SITE", sortable: true },
     { key: "unit", header: "UNIT" },
-    { key: "type", header: "TYPE", render: (row) => <span>{typeIcon(row.type)}{row.type}</span> },
+    {
+      key: "type",
+      header: "TYPE",
+      render: (row) => (
+        <span className="inline-flex items-center gap-1.5 text-text-token-primary">
+          {typeIcon(row.type)}
+          {row.type}
+        </span>
+      ),
+    },
     {
       key: "stsVersion", header: "STS", render: (row) => (
         <Badge className={row.stsVersion === "STS-1"
@@ -106,15 +115,15 @@ const PortfolioMeters = () => {
 
   return (
     <div className="space-y-section">
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <PortfolioBillingCycleContext />
-        <p className="text-small text-text-token-secondary">
-          Meter health and read status for {getPortfolioBillingCycleContextLabel(billingCycle)}.
+        <p className="text-small leading-6 text-text-token-secondary">
+          Meter health, read freshness, and STS readiness for {getPortfolioBillingCycleContextLabel(billingCycle)}.
         </p>
       </div>
 
       {/* KPI row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-component">
+      <div className="grid grid-cols-2 gap-component lg:grid-cols-4">
         <KPICard label="Total Meters" value={String(filtered.length)} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" />
         <KPICard
           label="Online"
@@ -145,7 +154,7 @@ const PortfolioMeters = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Select value={siteFilter} onValueChange={setSiteFilter}>
           <SelectTrigger className={`w-48 ${selectClass}`}><SelectValue placeholder="All Sites" /></SelectTrigger>
           <SelectContent className="bg-surface-overlay border-surface-border">

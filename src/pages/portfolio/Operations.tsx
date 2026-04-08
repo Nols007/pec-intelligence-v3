@@ -12,10 +12,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  getPortfolioBillingCycleContextLabel,
-  usePortfolioBillingCycle,
-} from "@/pages/portfolio/billingCycleData";
-import {
   formatOperationCreatedAt,
   getPortfolioOperationSourceLabel,
   portfolioActionPriorities,
@@ -41,7 +37,6 @@ const priorityBadgeClassNames: Record<PortfolioActionPriority, string> = {
 };
 
 const Operations = () => {
-  const billingCycle = usePortfolioBillingCycle();
   const operations = usePortfolioOperations();
   const [statusFilter, setStatusFilter] = useState<"all" | PortfolioOperationStatus>("all");
   const [teamFilter, setTeamFilter] = useState<"all" | PortfolioActionTeam>("all");
@@ -128,15 +123,15 @@ const Operations = () => {
 
   return (
     <div className="space-y-section">
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <PortfolioBillingCycleContext />
         <p className="text-small text-text-token-disabled">Portfolio / Action Response Centre</p>
         <h2 className="text-heading">Action Response Centre</h2>
-        <p className="text-small text-text-token-secondary">
-          Centralised view of all actions, escalations, and operational responses across the portfolio.
+        <p className="text-small leading-6 text-text-token-secondary">
+          Centralised view of portfolio actions, escalations, and operational responses.
         </p>
         <p className="text-xs text-text-token-disabled">
-          Action queue aligned to {getPortfolioBillingCycleContextLabel(billingCycle)}.
+          Action queue aligned to the selected billing scope.
         </p>
       </div>
 
@@ -148,16 +143,16 @@ const Operations = () => {
           trendValue={`${summary.pendingCount}`}
           trendPeriod="current queue"
           trendLabel={`${summary.pendingCount} pending · ${summary.inProgressCount} in progress`}
-          subtitle="Active operational follow-up"
+          subtitle="Active follow-up in queue"
         />
         <KPICard
-          label="High Priority"
+          label="Open High / Critical"
           value={summary.highPriority.toString()}
           trendDirection="flat"
           trendValue={`${summary.criticalCount}`}
           trendPeriod="critical"
           trendLabel={`${summary.criticalCount} critical requiring close review`}
-          subtitle="Critical and high-severity actions"
+          subtitle="High-severity follow-up"
           variant="warning"
         />
         <KPICard
@@ -167,11 +162,11 @@ const Operations = () => {
           trendValue={`${summary.fieldResponseNeeded}`}
           trendPeriod="field queue"
           trendLabel="Field Services action queue"
-          subtitle="Requires on-site response"
+          subtitle="On-site response required"
         />
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as "all" | PortfolioOperationStatus)}>
           <SelectTrigger className={selectClass}>
             <SelectValue placeholder="All Statuses" />
