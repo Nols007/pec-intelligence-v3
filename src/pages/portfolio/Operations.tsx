@@ -119,10 +119,10 @@ const Operations = () => {
     },
   ];
 
-  const selectClass = "w-44 border-surface-border bg-surface-raised text-text-token-primary";
+  const selectClass = "w-full sm:w-44 border-surface-border bg-surface-raised text-text-token-primary";
 
   return (
-    <div className="space-y-section">
+    <div className="space-y-section pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-0">
       <div className="space-y-2.5">
         <PortfolioBillingCycleContext />
         <p className="text-small text-text-token-disabled">Portfolio / Action Response Centre</p>
@@ -166,7 +166,7 @@ const Operations = () => {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as "all" | PortfolioOperationStatus)}>
           <SelectTrigger className={selectClass}>
             <SelectValue placeholder="All Statuses" />
@@ -213,7 +213,73 @@ const Operations = () => {
         </Select>
       </div>
 
+      <div className="space-y-2.5 md:hidden">
+        {filteredOperations.length === 0 ? (
+          <div className="rounded-lg border border-surface-border bg-surface-raised p-section text-center">
+            <p className="text-body text-text-token-secondary">
+              No action responses match the current filters. Create an action from a site alert or meter review to populate this queue.
+            </p>
+          </div>
+        ) : (
+          filteredOperations.map((operation) => (
+            <div
+              key={operation.id}
+              className="rounded-xl border border-surface-border bg-surface-raised p-3.5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="text-[0.62rem] uppercase tracking-[0.13em] text-text-token-disabled">
+                    {operation.siteName}
+                  </p>
+                  <p className="text-sm font-medium text-text-token-primary">{operation.actionType}</p>
+                </div>
+                <div className="flex flex-col items-end gap-1.5">
+                  <Badge className={`${statusBadgeClassNames[operation.status]} text-[0.64rem]`}>
+                    {operation.status}
+                  </Badge>
+                  <Badge className={`${priorityBadgeClassNames[operation.priority]} text-[0.64rem]`}>
+                    {operation.priority}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div className="rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                  <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">Unit / Meter</p>
+                  <p className="mt-0.5 text-xs text-text-token-primary">{operation.unitOrMeter || "Portfolio-level"}</p>
+                </div>
+                <div className="rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                  <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">Team</p>
+                  <p className="mt-0.5 text-xs text-text-token-primary">{operation.team}</p>
+                </div>
+              </div>
+
+              <div className="mt-2.5 rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">Preferred Timing</p>
+                <p className="mt-0.5 text-xs text-text-token-primary">{operation.preferredTiming}</p>
+              </div>
+
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                <div className="rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                  <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">Created</p>
+                  <p className="mt-0.5 text-xs text-text-token-secondary">
+                    {formatOperationCreatedAt(operation.createdAt)}
+                  </p>
+                </div>
+                <div className="rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                  <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">Source / Issue</p>
+                  <p className="mt-0.5 text-xs text-text-token-secondary">
+                    {getPortfolioOperationSourceLabel(operation.sourceContext)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
       <DataTable
+        className="hidden md:block"
         columns={columns}
         data={filteredOperations}
         emptyMessage="No action responses match the current filters. Create an action from a site alert or meter review to populate this queue."

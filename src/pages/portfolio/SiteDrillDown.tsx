@@ -18,10 +18,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   createPortfolioOperation,
   formatOperationCreatedAt,
@@ -76,6 +78,12 @@ const healthBadge = (h: string) => {
     Critical: "bg-status-critical/15 text-status-critical border-status-critical/30",
   };
   return map[h] || map.Active;
+};
+
+const stsBadge = (version: string) => {
+  if (version === "STS-1") return "bg-status-warning/15 text-status-warning border-status-warning/30";
+  if (version === "STS-2") return "bg-status-success/15 text-status-success border-status-success/30";
+  return "bg-surface-overlay text-text-token-disabled border-surface-border";
 };
 
 const actionResponseStatusBadgeClassNames = {
@@ -172,6 +180,7 @@ const siteAlerts: Record<string, SiteAlert[]> = {
 
 const SiteDrillDown = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const { siteName } = useParams();
   const name = decodeURIComponent(siteName || "Sandton Office Park");
   const operations = usePortfolioOperations();
@@ -193,11 +202,18 @@ const SiteDrillDown = () => {
   const avgBalance = selectedSiteIntelligence?.balanceAvg ?? selectedSite?.balanceAvg ?? "R 82,000";
   const balanceTrend = balanceTrendBySite[name] ?? { direction: "flat", value: "R 0" };
   const kpiProfile = siteKpiProfile[name] ?? { collectionRate: "92%" };
+  const avgBalanceDisplay = isMobile ? avgBalance.replace(/^R\s+/, "R") : avgBalance;
+  const avgBalanceLabel = isMobile ? "Avg Balance" : "Avg Balance Exposure";
+  const baseStabilityLabel = isMobile ? "Stable vs prior cycle" : "No material change vs previous billing cycle";
   const balanceTrendLabel = balanceTrend.direction === "up"
-    ? `Exposure up ${balanceTrend.value} vs previous billing cycle`
+    ? isMobile
+      ? `Exposure up ${balanceTrend.value} vs prior cycle`
+      : `Exposure up ${balanceTrend.value} vs previous billing cycle`
     : balanceTrend.direction === "down"
-      ? `Exposure down ${balanceTrend.value} vs previous billing cycle`
-      : "No material change vs previous billing cycle";
+      ? isMobile
+        ? `Exposure down ${balanceTrend.value} vs prior cycle`
+        : `Exposure down ${balanceTrend.value} vs previous billing cycle`
+      : baseStabilityLabel;
   const siteNarrative = (siteNarratives[name] ?? siteNarratives["Sandton Office Park"])(
     avgBalance,
     selectedSiteIntelligence?.openAlerts ?? selectedSite?.openAlerts ?? 0,
@@ -372,12 +388,7 @@ const SiteDrillDown = () => {
     { key: "meterId", header: "METER ID", sortable: true, align: "center" },
     {
       key: "stsVersion", header: "STS", align: "center", render: (row) => (
-        <Badge className={row.stsVersion === "STS-1"
-          ? "bg-status-warning/15 text-status-warning border-status-warning/30 text-[0.6rem]"
-          : row.stsVersion === "STS-2"
-            ? "bg-status-success/15 text-status-success border-status-success/30 text-[0.6rem]"
-            : "bg-surface-overlay text-text-token-disabled border-surface-border text-[0.6rem]"
-        }>{row.stsVersion}</Badge>
+        <Badge className={`${stsBadge(row.stsVersion)} text-[0.6rem]`}>{row.stsVersion}</Badge>
       ),
     },
     {
@@ -391,11 +402,42 @@ const SiteDrillDown = () => {
       ),
     },
   ];
+  const meterRowActions = [
+    { label: "View Meter Details", onClick: (row: UnitRow) => toast.info(`Meter detail coming soon for ${row.meterId}`) },
+    { label: "Schedule Inspection", onClick: (row: UnitRow) => openMeterInspectionModal(row) },
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-4">
-        <div className="flex flex-col gap-3 rounded-xl border border-surface-border/60 bg-gradient-to-r from-surface-overlay/62 via-surface-raised/62 to-surface-overlay/56 px-4 py-3.5 shadow-[0_10px_20px_rgba(0,0,0,0.12)] ring-1 ring-white/4 backdrop-blur-md md:flex-row md:items-center md:justify-between">
+    <div className="space-y-6 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:pb-0">
+      <div className="space-y-3 md:space-y-4">
+        <div className="rounded-lg border border-surface-border/70 bg-surface-overlay/58 px-3 py-2.5 md:hidden">
+          <button
+            onClick={() => navigate("/portfolio/sites")}
+            className="inline-flex items-center gap-2 text-small font-medium text-text-token-primary transition-colors hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4 text-status-info" />
+            Back to Sites
+          </button>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-white/32">
+            <button
+              onClick={() => navigate("/portfolio")}
+              className="transition-colors hover:text-white/55"
+            >
+              Portfolio
+            </button>
+            <span>/</span>
+            <button
+              onClick={() => navigate("/portfolio/sites")}
+              className="transition-colors hover:text-white/55"
+            >
+              Sites
+            </button>
+            <span>/</span>
+            <span className="text-white/42">{name}</span>
+          </div>
+        </div>
+
+        <div className="hidden flex-col gap-3 rounded-xl border border-surface-border/60 bg-gradient-to-r from-surface-overlay/62 via-surface-raised/62 to-surface-overlay/56 px-4 py-3.5 shadow-[0_10px_20px_rgba(0,0,0,0.12)] ring-1 ring-white/4 backdrop-blur-md md:flex md:flex-row md:items-center md:justify-between">
           <button
             onClick={() => navigate("/portfolio/sites")}
             className="group inline-flex items-center gap-2.5 self-start rounded-full border border-status-info/35 bg-gradient-to-r from-surface-raised/96 to-surface-overlay px-4 py-2.5 text-small font-semibold text-white shadow-[0_14px_26px_rgba(0,0,0,0.22),0_0_18px_rgba(96,165,250,0.1),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all hover:-translate-y-px hover:scale-[1.02] hover:border-status-info/55 hover:brightness-110 hover:shadow-[0_18px_30px_rgba(0,0,0,0.24),0_0_30px_rgba(96,165,250,0.16),inset_0_1px_0_rgba(255,255,255,0.14)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-status-info/45 focus-visible:ring-offset-0"
@@ -425,7 +467,7 @@ const SiteDrillDown = () => {
           </div>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <h1 className="text-heading text-text-token-primary">{name}</h1>
           <PortfolioBillingCycleContext />
         </div>
@@ -433,28 +475,102 @@ const SiteDrillDown = () => {
 
       <FPageLayout
         kpiRow={<>
-          <KPICard label="Total Meters" value={totalMeters} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" />
-          <KPICard label="Active Meters" value={activeMeters} trendDirection="flat" trendValue="0" trendPeriod="previous billing cycle" variant="success" />
           <KPICard
-            label="Avg Balance Exposure"
-            value={avgBalance}
+            label="Total Meters"
+            value={totalMeters}
+            trendDirection="flat"
+            trendValue="0"
+            trendPeriod="previous billing cycle"
+            trendLabel={isMobile ? "Stable vs prior cycle" : undefined}
+          />
+          <KPICard
+            label="Active Meters"
+            value={activeMeters}
+            trendDirection="flat"
+            trendValue="0"
+            trendPeriod="previous billing cycle"
+            trendLabel={isMobile ? "Stable vs prior cycle" : undefined}
+            variant="success"
+          />
+          <KPICard
+            label={avgBalanceLabel}
+            value={avgBalanceDisplay}
             trendDirection={balanceTrend.direction}
             trendValue={balanceTrend.value}
             trendPeriod="previous billing cycle"
             trendLabel={balanceTrendLabel}
           />
-          <KPICard label="Collection Rate" value={kpiProfile.collectionRate} trendDirection="up" trendValue="0.8%" trendPeriod="previous billing cycle" />
+          <KPICard
+            label="Collection Rate"
+            value={kpiProfile.collectionRate}
+            trendDirection="up"
+            trendValue="0.8%"
+            trendPeriod="previous billing cycle"
+            trendLabel={isMobile ? "Up 0.8% vs prior cycle" : undefined}
+          />
         </>}
         primaryContent={
           <div className="space-y-4">
             <p className="text-micro text-text-token-disabled">Operational Priority Meters</p>
+            <div className="space-y-2.5 md:hidden">
+              {selectedMeters.map((meter) => (
+                <div
+                  key={meter.meterId}
+                  className="rounded-xl border border-surface-border bg-surface-raised/88 p-3.5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <p className="text-[0.62rem] uppercase tracking-[0.13em] text-text-token-disabled">Unit</p>
+                      <p className="text-sm font-medium text-text-token-primary">{meter.unit}</p>
+                    </div>
+                    <Badge className={`${healthBadge(meter.health)} text-[0.64rem]`}>
+                      {meter.health}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                      <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">Meter ID</p>
+                      <p className="mt-0.5 text-xs text-text-token-primary">{meter.meterId}</p>
+                    </div>
+                    <div className="rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                      <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">STS</p>
+                      <Badge className={`${stsBadge(meter.stsVersion)} mt-1 text-[0.6rem]`}>{meter.stsVersion}</Badge>
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 rounded-md border border-surface-border/75 bg-surface-overlay/35 px-2.5 py-2">
+                    <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">Last Read</p>
+                    <p className={`mt-0.5 text-xs ${readColor(meter.lastRead)}`}>{meter.lastRead}</p>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2.5 text-[0.68rem]"
+                      onClick={() => meterRowActions[0].onClick(meter)}
+                    >
+                      View
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2.5 text-[0.68rem]"
+                      onClick={() => meterRowActions[1].onClick(meter)}
+                    >
+                      Inspect
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <DataTable
+              className="hidden md:block"
               columns={unitColumns}
               data={selectedMeters}
-              rowActions={[
-                { label: "View Meter Details", onClick: (row) => toast.info(`Meter detail coming soon for ${row.meterId}`) },
-                { label: "Schedule Inspection", onClick: (row) => openMeterInspectionModal(row) },
-              ]}
+              rowActions={meterRowActions}
             />
           </div>
         }

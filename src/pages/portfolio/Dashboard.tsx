@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, ArrowRight, Flame, Waves, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   getPortfolioBillingCyclePeriods,
   usePortfolioBillingCycle,
@@ -106,6 +107,7 @@ const getUtilityOverviewNote = (type: UtilityType, leadingSite: string) => {
 
 const PortfolioDashboard = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const billingCycle = usePortfolioBillingCycle();
   const intelligence = buildPortfolioIntelligence();
   const visiblePeriods = useMemo(
@@ -205,6 +207,10 @@ const PortfolioDashboard = () => {
       : []),
   ].filter(Boolean) as string[];
   const nextStepDetail = `Operational risk driven by ${joinItems(nextStepSignals)}.`;
+  const sitesActiveTrendLabel = isMobile ? "Stable in scope" : "Stable across active scope";
+  const collectionRateTrendLabel = isMobile ? "Up 0.8% vs prior" : "Up 0.8% vs prior scope";
+  const alertsTrendLabel = isMobile ? "2 new in queue" : "2 new in active queue";
+  const efficiencyTrendLabel = isMobile ? "Mixed in scope" : "Mixed across active scope";
 
   const siteColumns: DataTableColumn<DashboardSiteRow>[] = [
     {
@@ -279,7 +285,7 @@ const PortfolioDashboard = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:pb-0">
       <PortfolioBillingCycleContext />
       <FPageLayout
       kpiRow={<>
@@ -289,7 +295,7 @@ const PortfolioDashboard = () => {
           trendDirection="flat"
           trendValue="0"
           trendPeriod="selected billing scope"
-          trendLabel="Stable across active scope"
+          trendLabel={sitesActiveTrendLabel}
         />
         <KPICard
           label="Collection Rate"
@@ -297,7 +303,7 @@ const PortfolioDashboard = () => {
           trendDirection="up"
           trendValue="0.8%"
           trendPeriod="prior scope"
-          trendLabel="Up 0.8% vs prior scope"
+          trendLabel={collectionRateTrendLabel}
           trendTone="positive"
           variant="success"
         />
@@ -307,7 +313,7 @@ const PortfolioDashboard = () => {
           trendDirection="up"
           trendValue="2"
           trendPeriod="current operational queue"
-          trendLabel="2 new in active queue"
+          trendLabel={alertsTrendLabel}
           trendTone="warning"
           variant="warning"
         />
@@ -318,7 +324,7 @@ const PortfolioDashboard = () => {
           trendDirection="flat"
           trendValue="0 pts"
           trendPeriod="selected billing scope"
-          trendLabel="Mixed across active scope"
+          trendLabel={efficiencyTrendLabel}
           trendTone="neutral"
         />
       </>}
@@ -335,7 +341,7 @@ const PortfolioDashboard = () => {
                   className="relative overflow-hidden border-surface-border bg-surface-raised/72 p-card-pad shadow-none"
                 >
                   <div className={`absolute inset-x-4 top-0 h-px ${identity.accentLine}`} />
-                  <div className="flex items-start justify-between gap-3.5">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3.5">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <span
@@ -349,7 +355,7 @@ const PortfolioDashboard = () => {
                         {formatUtilityValue(item.totalValue, item.unit)}
                       </p>
                     </div>
-                    <div className="shrink-0 rounded-full border border-surface-border/90 bg-surface-overlay/88 px-3 py-1 text-xs text-text-token-secondary">
+                    <div className="self-start rounded-full border border-surface-border/90 bg-surface-overlay/88 px-3 py-1 text-xs text-text-token-secondary sm:shrink-0">
                       <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${identity.dot}`} />
                       {formatVariancePercent(item.variancePercent)} vs prior scope
                     </div>
@@ -369,10 +375,95 @@ const PortfolioDashboard = () => {
               Meter Count shows total site meters. Utility Summary shows current-scope totals. Exposure and Open Alerts show overall site position.
             </p>
           </div>
-          <DataTable
-            columns={siteColumns}
-            data={dashboardSites}
-          />
+          <div className="space-y-3 md:hidden">
+            {dashboardSites.map((site) => (
+              <Card
+                key={site.name}
+                className="border-surface-border bg-surface-raised/88 p-4 shadow-none"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-medium text-text-token-primary">{site.name}</p>
+                  <Badge
+                    className={
+                      site.status === "Active"
+                        ? "bg-status-success/15 text-status-success border-status-success/30 text-[0.65rem]"
+                        : "bg-status-warning/15 text-status-warning border-status-warning/30 text-[0.65rem]"
+                    }
+                  >
+                    {site.status}
+                  </Badge>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <p className="text-[0.66rem] uppercase tracking-[0.12em] text-text-token-disabled">Meter Count</p>
+                    <p className="text-sm font-medium text-text-token-primary">{site.totalMeters}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[0.66rem] uppercase tracking-[0.12em] text-text-token-disabled">Avg Balance Exposure</p>
+                    <p className="text-sm font-medium text-text-token-primary">{site.balanceAvg}</p>
+                  </div>
+                </div>
+
+                <div className="mt-3 rounded-lg border border-surface-border/70 bg-surface-overlay/55 p-3">
+                  <p className="text-[0.66rem] uppercase tracking-[0.12em] text-text-token-disabled">Utility Summary</p>
+                  <div className="mt-2 space-y-2">
+                    {utilityTypes.map((type) => {
+                      const identity = utilityIdentity[type];
+                      const UtilityIcon = identity.icon;
+
+                      return (
+                        <div key={type} className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${identity.iconShell}`}
+                            >
+                              <UtilityIcon className={`h-3 w-3 ${identity.iconColor}`} />
+                            </span>
+                            <span className="text-[0.72rem] uppercase tracking-[0.08em] text-text-token-secondary">
+                              {utilityShortLabels[type]}
+                            </span>
+                          </div>
+                          <span className="whitespace-nowrap text-right font-medium text-text-token-primary">
+                            {formatUtilityValue(
+                              site.utilitySummary[type].totalValue,
+                              site.utilitySummary[type].unit,
+                            )}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <p className="text-[0.66rem] uppercase tracking-[0.12em] text-text-token-disabled">Open Alerts</p>
+                    <p className={site.openAlerts > 0 ? "inline-flex items-center gap-1 text-sm font-medium text-status-warning" : "text-sm text-text-token-secondary"}>
+                      {site.openAlerts > 0 && <AlertTriangle className="h-3 w-3" />}
+                      {site.openAlerts}
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[0.66rem] uppercase tracking-[0.12em] text-text-token-disabled">Trend</p>
+                    <Badge className={`${trendBadgeClassNames[site.trend]} text-[0.65rem]`}>{site.trend}</Badge>
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-1">
+                  <p className="text-[0.66rem] uppercase tracking-[0.12em] text-text-token-disabled">Last Read</p>
+                  <p className="text-sm text-text-token-secondary">{site.lastRead}</p>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          <div className="hidden md:block">
+            <DataTable
+              columns={siteColumns}
+              data={dashboardSites}
+            />
+          </div>
         </div>
       }
       insightPanel={

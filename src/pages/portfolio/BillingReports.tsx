@@ -344,7 +344,7 @@ const BillingReports = () => {
   const selectClass = "bg-surface-raised border-surface-border text-sm h-9";
 
   return (
-    <div className="space-y-section">
+    <div className="space-y-section pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2.5">
           <p className="text-micro text-text-token-disabled">COMMERCIAL CONTROL</p>
@@ -355,16 +355,30 @@ const BillingReports = () => {
           <PortfolioBillingCycleContext />
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => toast.info("CSV download — mock")}>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full justify-center sm:w-auto"
+            onClick={() => toast.info("CSV download — mock")}
+          >
             <Download className="mr-1.5 h-3.5 w-3.5" /> Download CSV
           </Button>
-          <Button size="sm" variant="outline" onClick={() => toast.info("PDF download — mock")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full justify-center sm:w-auto"
+            onClick={() => toast.info("PDF download — mock")}
+          >
             <Download className="mr-1.5 h-3.5 w-3.5" /> Download PDF
           </Button>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="sm" onClick={() => toast.info("IFRS S2 export — mock")}>
+              <Button
+                size="sm"
+                className="w-full justify-center sm:w-auto"
+                onClick={() => toast.info("IFRS S2 export — mock")}
+              >
                 <FileText className="mr-1.5 h-3.5 w-3.5" /> IFRS S2 Export
               </Button>
             </TooltipTrigger>
@@ -437,9 +451,9 @@ const BillingReports = () => {
         </Card>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <Select value={siteFilter} onValueChange={setSiteFilter}>
-          <SelectTrigger className={`w-48 ${selectClass}`}>
+          <SelectTrigger className={`w-full sm:w-48 ${selectClass}`}>
             <SelectValue placeholder="All Sites" />
           </SelectTrigger>
           <SelectContent className="border-surface-border bg-surface-overlay">
@@ -453,7 +467,7 @@ const BillingReports = () => {
         </Select>
 
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className={`w-40 ${selectClass}`}>
+          <SelectTrigger className={`w-full sm:w-40 ${selectClass}`}>
             <SelectValue placeholder="All Types" />
           </SelectTrigger>
           <SelectContent className="border-surface-border bg-surface-overlay">
@@ -465,7 +479,7 @@ const BillingReports = () => {
         </Select>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className={`w-36 ${selectClass}`}>
+          <SelectTrigger className={`w-full sm:w-36 ${selectClass}`}>
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent className="border-surface-border bg-surface-overlay">
@@ -486,109 +500,225 @@ const BillingReports = () => {
               </p>
             </div>
           ) : (
-            <Table>
-              <TableHeader className="sticky top-0 z-10 bg-surface-raised">
-                <TableRow className="border-surface-border hover:bg-transparent">
-                  <TableHead className="px-4 text-micro text-text-token-secondary">SITE</TableHead>
-                  <TableHead className="px-4 text-micro text-text-token-secondary">UTILITY</TableHead>
-                  <TableHead className="px-4 text-center text-micro text-text-token-secondary">BILLING CYCLE</TableHead>
-                  <TableHead className="px-4 text-right text-micro text-text-token-secondary">AMOUNT</TableHead>
-                  <TableHead className="px-4 text-center text-micro text-text-token-secondary">VARIANCE</TableHead>
-                  <TableHead className="px-4 text-center text-micro text-text-token-secondary">STATUS</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              <div className="space-y-4 p-4 md:hidden">
                 {groupedRows.map((group) => (
-                  <Fragment key={group.site}>
-                    <TableRow className="border-surface-border/70 bg-transparent hover:bg-transparent">
-                      <TableCell colSpan={6} className="px-4 py-3.5">
-                        <div className="rounded-xl border border-surface-border/80 bg-gradient-to-r from-surface-overlay/44 via-surface-raised/84 to-surface-overlay/40 px-4 py-4 shadow-[0_12px_24px_rgba(0,0,0,0.14)]">
-                          <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
+                  <div
+                    key={group.site}
+                    className="space-y-3 rounded-xl border border-surface-border/80 bg-surface-overlay/20 p-3.5"
+                  >
+                    <div className="rounded-lg border border-surface-border/80 bg-gradient-to-r from-surface-overlay/44 via-surface-raised/84 to-surface-overlay/40 px-3.5 py-3 shadow-[0_8px_20px_rgba(0,0,0,0.16)]">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-text-token-primary">{group.site}</p>
+                          <p className="text-[0.7rem] text-text-token-secondary">
+                            {getSiteUtilitySplitLabel(group.site)}
+                          </p>
+                        </div>
+                        <div className="inline-flex flex-col items-end gap-1">
+                          <p className="text-[0.58rem] uppercase tracking-[0.13em] text-text-token-disabled">
+                            Site Issue Summary
+                          </p>
+                          <Badge className={`${statusBadgeClassNames[group.status]} text-[0.64rem]`}>
+                            {group.status === "Mixed"
+                              ? `${group.outstandingCount} Outstanding / ${group.disputedCount} Disputed`
+                              : group.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {group.rows.map((row) => (
+                        <div
+                          key={`${group.site}-${row.period}-${row.type}`}
+                          className="rounded-lg border border-surface-border/75 bg-surface-raised/68 px-3 py-3"
+                        >
+                          <div className="flex items-start justify-between gap-3">
                             <div className="space-y-1">
-                              <p className="font-medium text-text-token-primary">{group.site}</p>
-                              <p className="text-xs text-text-token-secondary">
-                                {getSiteUtilitySplitLabel(group.site)}
+                              <p className="text-sm font-medium text-text-token-primary">{row.type}</p>
+                              <p className="text-[0.7rem] text-text-token-secondary">
+                                {getPortfolioBillingPeriodDisplayLabel(row.period)}
                               </p>
                             </div>
-                            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-surface-border/75 bg-surface-overlay/68 px-2.5 py-1.5">
-                              <p className="text-[0.62rem] uppercase tracking-[0.14em] text-text-token-disabled">
-                                Site Issue Summary
+                            <Badge className={`${statusBadgeClassNames[row.status]} text-[0.64rem]`}>
+                              {row.status}
+                            </Badge>
+                          </div>
+                          <div className="mt-2.5 grid grid-cols-2 gap-2">
+                            <div className="rounded-md border border-surface-border/70 bg-surface-overlay/34 px-2.5 py-2">
+                              <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">
+                                Amount
                               </p>
-                              <Badge className={`${statusBadgeClassNames[group.status]} text-[0.65rem]`}>
-                                {group.status === "Mixed"
-                                  ? `${group.outstandingCount} Outstanding / ${group.disputedCount} Disputed`
-                                  : group.status}
-                              </Badge>
+                              <p className="mt-0.5 text-sm font-medium text-text-token-primary">
+                                {formatCurrency(row.amountValue)}
+                              </p>
+                            </div>
+                            <div className="rounded-md border border-surface-border/70 bg-surface-overlay/34 px-2.5 py-2">
+                              <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">
+                                Variance
+                              </p>
+                              <p className={`mt-0.5 text-sm font-medium ${varianceTone(row.variancePercent)}`}>
+                                {varianceLabel(row.variancePercent)}
+                              </p>
+                              <p className="text-[0.62rem] text-text-token-disabled">
+                                {formatDeltaCurrency(row.varianceValue)}
+                              </p>
                             </div>
                           </div>
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      ))}
+                    </div>
 
-                    {group.rows.map((row) => (
-                      <TableRow
-                        key={`${group.site}-${row.period}-${row.type}`}
-                        className="border-surface-border/70 hover:bg-surface-overlay/28"
-                      >
-                        <TableCell className="px-4 py-3.5 text-text-token-disabled/60"> </TableCell>
-                        <TableCell className="px-4 py-3.5 pl-8 text-text-token-primary">{row.type}</TableCell>
-                        <TableCell className="px-4 py-3.5 text-center text-text-token-secondary">
-                          {getPortfolioBillingPeriodDisplayLabel(row.period)}
-                        </TableCell>
-                        <TableCell className="px-4 py-3.5 text-right font-medium text-text-token-primary">
-                          {formatCurrency(row.amountValue)}
-                        </TableCell>
-                        <TableCell className="px-4 py-3.5 text-center">
-                          <div className="space-y-0.5">
-                            <p className={`font-medium ${varianceTone(row.variancePercent)}`}>
-                              {varianceLabel(row.variancePercent)}
-                            </p>
-                            <p className="text-[0.7rem] text-text-token-disabled">
-                              {formatDeltaCurrency(row.varianceValue)}
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-4 py-3.5 text-center">
-                          <Badge className={`${statusBadgeClassNames[row.status]} text-[0.65rem]`}>
-                            {row.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-
-                    <TableRow
-                      className="border-surface-border bg-surface-overlay/22 hover:bg-surface-overlay/26"
-                    >
-                      <TableCell className="px-4 py-3.5 text-text-token-secondary">{group.site}</TableCell>
-                      <TableCell className="px-4 py-3.5 font-semibold text-text-token-primary">Site Total</TableCell>
-                      <TableCell className="px-4 py-3.5 text-center text-text-token-secondary">
-                        {visiblePeriods.length === 1
-                          ? getPortfolioBillingPeriodDisplayLabel(visiblePeriods[0])
-                          : billingCycleContext}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-right font-semibold text-text-token-primary">
-                        {formatCurrency(group.totalAmount)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-center">
-                        <div className="space-y-0.5">
-                          <p className={`font-medium ${varianceTone(group.totalVariancePercent)}`}>
+                    <div className="rounded-lg border border-surface-border bg-surface-overlay/28 px-3 py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <p className="text-[0.62rem] uppercase tracking-[0.14em] text-text-token-disabled">
+                            Site Total
+                          </p>
+                          <p className="text-sm font-semibold text-text-token-primary">{group.site}</p>
+                          <p className="text-[0.68rem] text-text-token-secondary">
+                            {visiblePeriods.length === 1
+                              ? getPortfolioBillingPeriodDisplayLabel(visiblePeriods[0])
+                              : billingCycleContext}
+                          </p>
+                        </div>
+                        <Badge className={`${statusBadgeClassNames[group.status]} text-[0.64rem]`}>
+                          {group.status}
+                        </Badge>
+                      </div>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2">
+                        <div className="rounded-md border border-surface-border/70 bg-surface-overlay/34 px-2.5 py-2">
+                          <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">
+                            Amount
+                          </p>
+                          <p className="mt-0.5 text-sm font-semibold text-text-token-primary">
+                            {formatCurrency(group.totalAmount)}
+                          </p>
+                        </div>
+                        <div className="rounded-md border border-surface-border/70 bg-surface-overlay/34 px-2.5 py-2">
+                          <p className="text-[0.58rem] uppercase tracking-[0.12em] text-text-token-disabled">
+                            Variance
+                          </p>
+                          <p className={`mt-0.5 text-sm font-semibold ${varianceTone(group.totalVariancePercent)}`}>
                             {varianceLabel(group.totalVariancePercent)}
                           </p>
-                          <p className="text-[0.7rem] text-text-token-disabled">
+                          <p className="text-[0.62rem] text-text-token-disabled">
                             {formatDeltaCurrency(group.totalVarianceValue)}
                           </p>
                         </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-center">
-                        <Badge className={`${statusBadgeClassNames[group.status]} text-[0.65rem]`}>
-                          {group.status}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  </Fragment>
+                      </div>
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader className="sticky top-0 z-10 bg-surface-raised">
+                    <TableRow className="border-surface-border hover:bg-transparent">
+                      <TableHead className="px-4 text-micro text-text-token-secondary">SITE</TableHead>
+                      <TableHead className="px-4 text-micro text-text-token-secondary">UTILITY</TableHead>
+                      <TableHead className="px-4 text-center text-micro text-text-token-secondary">BILLING CYCLE</TableHead>
+                      <TableHead className="px-4 text-right text-micro text-text-token-secondary">AMOUNT</TableHead>
+                      <TableHead className="px-4 text-center text-micro text-text-token-secondary">VARIANCE</TableHead>
+                      <TableHead className="px-4 text-center text-micro text-text-token-secondary">STATUS</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {groupedRows.map((group) => (
+                      <Fragment key={group.site}>
+                        <TableRow className="border-surface-border/70 bg-transparent hover:bg-transparent">
+                          <TableCell colSpan={6} className="px-4 py-3.5">
+                            <div className="rounded-xl border border-surface-border/80 bg-gradient-to-r from-surface-overlay/44 via-surface-raised/84 to-surface-overlay/40 px-4 py-4 shadow-[0_12px_24px_rgba(0,0,0,0.14)]">
+                              <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
+                                <div className="space-y-1">
+                                  <p className="font-medium text-text-token-primary">{group.site}</p>
+                                  <p className="text-xs text-text-token-secondary">
+                                    {getSiteUtilitySplitLabel(group.site)}
+                                  </p>
+                                </div>
+                                <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-surface-border/75 bg-surface-overlay/68 px-2.5 py-1.5">
+                                  <p className="text-[0.62rem] uppercase tracking-[0.14em] text-text-token-disabled">
+                                    Site Issue Summary
+                                  </p>
+                                  <Badge className={`${statusBadgeClassNames[group.status]} text-[0.65rem]`}>
+                                    {group.status === "Mixed"
+                                      ? `${group.outstandingCount} Outstanding / ${group.disputedCount} Disputed`
+                                      : group.status}
+                                  </Badge>
+                                </div>
+                              </div>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+
+                        {group.rows.map((row) => (
+                          <TableRow
+                            key={`${group.site}-${row.period}-${row.type}`}
+                            className="border-surface-border/70 hover:bg-surface-overlay/28"
+                          >
+                            <TableCell className="px-4 py-3.5 text-text-token-disabled/60"> </TableCell>
+                            <TableCell className="px-4 py-3.5 pl-8 text-text-token-primary">{row.type}</TableCell>
+                            <TableCell className="px-4 py-3.5 text-center text-text-token-secondary">
+                              {getPortfolioBillingPeriodDisplayLabel(row.period)}
+                            </TableCell>
+                            <TableCell className="px-4 py-3.5 text-right font-medium text-text-token-primary">
+                              {formatCurrency(row.amountValue)}
+                            </TableCell>
+                            <TableCell className="px-4 py-3.5 text-center">
+                              <div className="space-y-0.5">
+                                <p className={`font-medium ${varianceTone(row.variancePercent)}`}>
+                                  {varianceLabel(row.variancePercent)}
+                                </p>
+                                <p className="text-[0.7rem] text-text-token-disabled">
+                                  {formatDeltaCurrency(row.varianceValue)}
+                                </p>
+                              </div>
+                            </TableCell>
+                            <TableCell className="px-4 py-3.5 text-center">
+                              <Badge className={`${statusBadgeClassNames[row.status]} text-[0.65rem]`}>
+                                {row.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+
+                        <TableRow
+                          className="border-surface-border bg-surface-overlay/22 hover:bg-surface-overlay/26"
+                        >
+                          <TableCell className="px-4 py-3.5 text-text-token-secondary">{group.site}</TableCell>
+                          <TableCell className="px-4 py-3.5 font-semibold text-text-token-primary">Site Total</TableCell>
+                          <TableCell className="px-4 py-3.5 text-center text-text-token-secondary">
+                            {visiblePeriods.length === 1
+                              ? getPortfolioBillingPeriodDisplayLabel(visiblePeriods[0])
+                              : billingCycleContext}
+                          </TableCell>
+                          <TableCell className="px-4 py-3.5 text-right font-semibold text-text-token-primary">
+                            {formatCurrency(group.totalAmount)}
+                          </TableCell>
+                          <TableCell className="px-4 py-3.5 text-center">
+                            <div className="space-y-0.5">
+                              <p className={`font-medium ${varianceTone(group.totalVariancePercent)}`}>
+                                {varianceLabel(group.totalVariancePercent)}
+                              </p>
+                              <p className="text-[0.7rem] text-text-token-disabled">
+                                {formatDeltaCurrency(group.totalVarianceValue)}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-4 py-3.5 text-center">
+                            <Badge className={`${statusBadgeClassNames[group.status]} text-[0.65rem]`}>
+                              {group.status}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      </Fragment>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </Card>
 

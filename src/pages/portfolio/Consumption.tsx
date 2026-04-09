@@ -47,6 +47,7 @@ import {
   type PortfolioActionType,
   usePortfolioOperations,
 } from "@/pages/portfolio/operationsData";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   getPortfolioBillingCycleContextLabel,
   getPortfolioBillingCycleDisplayLabel,
@@ -1171,6 +1172,7 @@ const ConsumptionTooltip = ({
 
 const ConsumptionAnalytics = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const billingCycle = usePortfolioBillingCycle();
   const operations = usePortfolioOperations();
   const [selectedSite, setSelectedSite] = useState<string>("Centurion Mall");
@@ -1246,8 +1248,18 @@ const ConsumptionAnalytics = () => {
     : billingCycle === "Previous Billing Cycle"
       ? "Previous Cycle Total"
       : "Last 3 Cycle Total";
+  const cycleTotalCardLabelMobile = billingCycle === "Current Billing Cycle"
+    ? "Current Cycle Total"
+    : billingCycle === "Previous Billing Cycle"
+      ? "Previous Cycle Total"
+      : "Last 3 Cycles Total";
   const varianceCardLabel = billingCycle === "Current Billing Cycle"
     ? "Variance vs Previous Cycle"
+    : billingCycle === "Previous Billing Cycle"
+      ? "Variance vs Earlier Cycle"
+      : "Variance vs Prior 3 Cycles";
+  const varianceCardLabelMobile = billingCycle === "Current Billing Cycle"
+    ? "Variance vs Prior Cycle"
     : billingCycle === "Previous Billing Cycle"
       ? "Variance vs Earlier Cycle"
       : "Variance vs Prior 3 Cycles";
@@ -1531,7 +1543,7 @@ const ConsumptionAnalytics = () => {
   const activeResponse = relevantResponses[0];
 
   return (
-    <div className="space-y-section">
+    <div className="space-y-section pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-0">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="space-y-2.5">
           <h2 className="text-heading">Consumption</h2>
@@ -1540,7 +1552,20 @@ const ConsumptionAnalytics = () => {
             operational response for {getPortfolioBillingCycleContextLabel(billingCycle)}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1 self-start rounded-full border border-surface-border/80 bg-surface-overlay/60 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="grid w-full max-w-sm grid-cols-1 gap-1.5 rounded-xl border border-surface-border/80 bg-surface-overlay/65 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] md:hidden">
+          {portfolioBillingCycles.map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={billingCycle === value ? "default" : "ghost"}
+              className="h-8 justify-start rounded-lg px-3 text-left text-xs leading-5"
+              onClick={() => setPortfolioBillingCycle(value)}
+            >
+              {value}
+            </Button>
+          ))}
+        </div>
+        <div className="hidden flex-wrap gap-1 self-start rounded-full border border-surface-border/80 bg-surface-overlay/60 p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] md:flex">
           {portfolioBillingCycles.map((value) => (
             <Button
               key={value}
@@ -1608,9 +1633,9 @@ const ConsumptionAnalytics = () => {
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-component lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-component sm:grid-cols-2 lg:grid-cols-4">
         <KPICard
-          label={cycleTotalCardLabel}
+          label={isMobile ? cycleTotalCardLabelMobile : cycleTotalCardLabel}
           value={selectedInvestigation.currentCycleTotal.toLocaleString("en-ZA")}
           unit={selectedInvestigation.unit}
           subtitle={`${selectedSite} ${selectedUtility.toLowerCase()} review · ${selectedSiteUtilityMeterCount} meters`}
@@ -1622,7 +1647,7 @@ const ConsumptionAnalytics = () => {
           iconClassName={utilityMeta[selectedUtility].color}
         />
         <KPICard
-          label={varianceCardLabel}
+          label={isMobile ? varianceCardLabelMobile : varianceCardLabel}
           value={formatVariancePercent(
             selectedInvestigation.currentCycleTotal,
             selectedInvestigation.previousCycleTotal,
@@ -1645,7 +1670,7 @@ const ConsumptionAnalytics = () => {
           variant={getCardVariant(selectedInvestigation.anomalyTone)}
         />
         <KPICard
-          label="Abnormal Change Indicator"
+          label={isMobile ? "Abnormal Change" : "Abnormal Change Indicator"}
           value={selectedInvestigation.abnormalIndicator}
           subtitle={`${selectedInvestigation.abnormalDetail} ${baselineContext.label}.`}
           trendDirection={varianceDirection}
@@ -1657,7 +1682,7 @@ const ConsumptionAnalytics = () => {
           icon={TrendingUp}
         />
         <KPICard
-          label="Recommended Focus"
+          label={isMobile ? "Focus" : "Recommended Focus"}
           value={selectedInvestigation.recommendedFocus}
           subtitle={selectedInvestigation.focusDetail}
           trendDirection="flat"
@@ -1670,15 +1695,15 @@ const ConsumptionAnalytics = () => {
 
       <div className="grid grid-cols-1 gap-component lg:grid-cols-[1fr_380px]">
         <Card className="border-surface-border bg-surface-raised p-card-pad shadow-none">
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+          <div className="flex flex-col gap-4 sm:gap-5">
+            <div className="flex flex-col gap-2.5 sm:gap-3 xl:flex-row xl:items-start xl:justify-between">
               <div className="space-y-1.5">
                 <p className="text-micro text-text-token-disabled">INVESTIGATION VIEW</p>
                 <h3 className="text-base font-medium text-text-token-primary">{selectedView}</h3>
-                <p className="text-small text-text-token-secondary">
+                <p className="text-small leading-6 text-text-token-secondary">
                   {selectedSite} · {selectedUtility} · {selectedSiteUtilityMeterCount} meters · {getPortfolioBillingCycleContextLabel(billingCycle)}
                 </p>
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-1.5 pt-1 sm:gap-2">
                   <Badge className={viewToneClassNames[baselineContext.tone]}>
                     {baselineContext.label}
                   </Badge>
@@ -1687,7 +1712,7 @@ const ConsumptionAnalytics = () => {
                   </div>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {selectedInvestigation.anomalyBadges.map((badge) => (
                   <button
                     key={badge.label}
@@ -1706,7 +1731,7 @@ const ConsumptionAnalytics = () => {
             </p>
 
             {selectedUtility === "Electricity" && sourceContributionSummary.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {sourceContributionSummary.map((item) => (
                   <div
                     key={item.key}
@@ -1729,7 +1754,7 @@ const ConsumptionAnalytics = () => {
               </div>
             ) : null}
 
-            <p className="text-xs text-text-token-disabled">
+            <p className="text-[11px] text-text-token-disabled sm:text-xs">
               Click the chart or an anomaly signal to investigate further.
             </p>
 
@@ -1758,7 +1783,7 @@ const ConsumptionAnalytics = () => {
           </div>
         </Card>
 
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <InsightCard
             title="Investigation Summary"
             narratives={[]}
