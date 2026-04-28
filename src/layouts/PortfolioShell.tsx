@@ -136,16 +136,16 @@ const PortfolioShell = () => {
       {/* Main */}
       <div className="flex-1 flex flex-col min-h-screen">
         <header className="flex items-center justify-between px-mobile md:px-page py-3 border-b border-surface-border">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {isMobile && (
               <button onClick={() => setMobileNavOpen(true)} className="text-text-token-secondary">
                 <Menu className="w-5 h-5" />
               </button>
             )}
-            <p className="text-small text-text-token-disabled">Portfolio / {pageLabel}</p>
+            <p className="truncate text-small text-text-token-disabled">Portfolio / {pageLabel}</p>
           </div>
-          <div className="flex items-center gap-2 md:gap-3">
-            <PortfolioBillingCycleContext interactive className="hidden sm:inline-flex" />
+          <div className="flex min-w-0 items-center gap-2 md:gap-3">
+            <PortfolioBillingCycleContext interactive className="min-w-0 max-w-[min(100vw-8.5rem,26rem)] sm:max-w-none" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">

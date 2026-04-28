@@ -1,20 +1,12 @@
 import { CalendarRange } from "lucide-react";
 
+import PortfolioBillingCycleSelector from "@/components/portfolio/PortfolioBillingCycleSelector";
 import { cn } from "@/lib/utils";
 import {
   getPortfolioBillingCycleContextLabel,
-  getPortfolioBillingCycleDisplayLabel,
-  portfolioBillingCycles,
   setPortfolioBillingCycle,
   usePortfolioBillingCycle,
-  type PortfolioBillingCycle,
 } from "@/pages/portfolio/billingCycleData";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from "@/components/ui/select";
 
 interface PortfolioBillingCycleContextProps {
   interactive?: boolean;
@@ -39,26 +31,7 @@ const PortfolioBillingCycleContext = ({
         <span className="hidden shrink-0 text-[0.68rem] uppercase tracking-[0.18em] text-text-token-disabled md:inline">
           {label}
         </span>
-        <Select
-          value={billingCycle}
-          onValueChange={(value) => setPortfolioBillingCycle(value as PortfolioBillingCycle)}
-        >
-          <SelectTrigger className="h-8 min-w-[280px] max-w-[70vw] border-0 bg-transparent px-1.5 text-left text-sm leading-none text-text-token-primary shadow-none ring-0 focus:ring-0 md:min-w-[360px] md:max-w-[42vw]">
-            <span className="truncate">{getPortfolioBillingCycleContextLabel(billingCycle)}</span>
-          </SelectTrigger>
-          <SelectContent className="border-surface-border bg-surface-overlay text-text-token-primary">
-            {portfolioBillingCycles.map((cycle) => (
-              <SelectItem key={cycle} value={cycle}>
-                <div className="flex flex-col">
-                  <span className="text-sm text-text-token-primary">{cycle}</span>
-                  <span className="text-xs text-text-token-secondary">
-                    {getPortfolioBillingCycleDisplayLabel(cycle)}
-                  </span>
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <PortfolioBillingCycleSelector value={billingCycle} onValueChange={setPortfolioBillingCycle} />
       </div>
     );
   }
