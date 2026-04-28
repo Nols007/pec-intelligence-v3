@@ -46,7 +46,7 @@ const PortfolioBillingCycleSelector = ({
 
   return (
     <>
-      <div className="hidden sm:block">
+      <div className="hidden md:block">
         <Select value={value} onValueChange={(nextValue) => onValueChange(nextValue as PortfolioBillingCycle)}>
           <SelectTrigger className={triggerClassName}>
             <span className="truncate">{getPortfolioBillingCycleContextLabel(value)}</span>
@@ -70,7 +70,7 @@ const PortfolioBillingCycleSelector = ({
         <DrawerTrigger asChild>
           <button
             type="button"
-            className="flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-full bg-transparent px-1.5 text-left text-sm leading-none text-text-token-primary outline-none transition-colors sm:hidden"
+            className="flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-full bg-transparent px-1.5 text-left text-sm leading-none text-text-token-primary outline-none transition-colors md:hidden"
             aria-label="Select billing cycle"
           >
             <span className="truncate">{getPortfolioBillingCycleContextLabel(value)}</span>

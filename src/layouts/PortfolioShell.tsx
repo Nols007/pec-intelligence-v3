@@ -144,8 +144,10 @@ const PortfolioShell = () => {
             )}
             <p className="truncate text-small text-text-token-disabled">Portfolio / {pageLabel}</p>
           </div>
-          <div className="flex min-w-0 items-center gap-2 md:gap-3">
-            <PortfolioBillingCycleContext interactive className="min-w-0 max-w-[min(100vw-8.5rem,26rem)] sm:max-w-none" />
+          <div className="flex items-center gap-2 md:gap-3">
+            <div className="hidden md:block">
+              <PortfolioBillingCycleContext interactive />
+            </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="w-8 h-8 rounded-full bg-accent-brand/15 text-accent-brand text-xs font-semibold flex items-center justify-center">
@@ -165,7 +167,12 @@ const PortfolioShell = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-mobile md:p-page overflow-y-auto">
+        <main className="flex-1 overflow-y-auto p-mobile md:p-page">
+          {isMobile && (
+            <div className="mb-5 md:hidden">
+              <PortfolioBillingCycleContext interactive className="w-full max-w-none" />
+            </div>
+          )}
           <Outlet />
         </main>
 
